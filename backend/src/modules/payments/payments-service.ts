@@ -9,6 +9,7 @@ import {
   referrals,
   classes,
   promo_referral_codes,
+  student_journey_progress,
 } from "../../core/database/schema/index";
 import { env } from "../../core/config/env";
 import { BadRequestError, ConflictError, NotFoundError } from "../../core/errors/app-error";
@@ -430,6 +431,42 @@ export class PaymentsService {
   }
 
   /**
+   * Clears demo-phase resume URLs once a student activates a fresh subscription,
+   * preventing the paid activity URL from resuming on a demo/paywall page.
+   */
+  private async clearDemoResumeState(userId: number) {
+    const rows = await db
+      .select()
+      .from(student_journey_progress)
+      .where(eq(student_journey_progress.user_id, userId));
+
+    for (const row of rows) {
+      let nextJourneyState = row.journey_state;
+      if (row.journey_state) {
+        try {
+          const parsed = JSON.parse(row.journey_state);
+          if (parsed && typeof parsed === "object") {
+            delete parsed.lastVisitedUrl;
+            delete parsed.lastVisitedTier;
+            nextJourneyState = JSON.stringify(parsed);
+          }
+        } catch {
+          // Keep non-JSON state untouched
+        }
+      }
+
+      await db
+        .update(student_journey_progress)
+        .set({
+          last_visited_url: null,
+          lesson_location: null,
+          journey_state: nextJourneyState,
+        })
+        .where(eq(student_journey_progress.id, row.id));
+    }
+  }
+
+  /**
    * Shared idempotent helper to mark order PAID, deduct wallet, activate/extend subscription,
    * and credit coupon usage or peer referral rewards.
    */
@@ -493,6 +530,12 @@ export class PaymentsService {
       starts_at: now,
       expires_at: expiresAt,
     });
+
+    // Clear demo resume URL when student transitions into a fresh active subscription
+    // so the full-version activity doesn't resume onto a demo-only page (e.g. paynow.html).
+    if (!existingActiveSub) {
+      await this.clearDemoResumeState(userId);
+    }
 
     // 3. Handle Admin Coupon Code OR Student Peer Referral Reward (with Dynamic Admin Settings)
     if (order.referral_code_used) {

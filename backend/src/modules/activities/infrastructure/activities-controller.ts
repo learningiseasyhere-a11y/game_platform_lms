@@ -82,6 +82,50 @@ function normalizeLinkUrl(raw?: string | null): string | null {
   );
 }
 
+function parseJourneyStateJson(raw: string | null | undefined): Record<string, any> | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function isPaywallUrl(url: string | null | undefined): boolean {
+  return Boolean(url && /(?:^|\/)paynow(?:\.html?)?(?:[?#]|$)/i.test(url));
+}
+
+/**
+ * Prevents demo-tier or paywall resume URLs (e.g. paynow.html) from being
+ * injected into a subscribed student's separate full-version activity URL.
+ */
+function resolveTierSafeResumeState(params: {
+  lastVisitedUrl: string | null | undefined;
+  journeyStateRaw: string | null | undefined;
+  hasActiveSubscription: boolean;
+  hasDistinctFullUrl: boolean;
+}): { lastVisitedUrl: string | null; journeyState: Record<string, any> | null } {
+  const parsedState = parseJourneyStateJson(params.journeyStateRaw);
+  const rawUrl = params.lastVisitedUrl || null;
+
+  const shouldIgnoreDemoResume =
+    params.hasActiveSubscription &&
+    Boolean(rawUrl) &&
+    (isPaywallUrl(rawUrl) ||
+      (params.hasDistinctFullUrl && parsedState?.lastVisitedTier === "demo"));
+
+  if (!shouldIgnoreDemoResume) {
+    return { lastVisitedUrl: rawUrl, journeyState: parsedState };
+  }
+
+  const sanitizedState = parsedState ? { ...parsedState } : null;
+  if (sanitizedState && "lastVisitedUrl" in sanitizedState) {
+    sanitizedState.lastVisitedUrl = null;
+  }
+  return { lastVisitedUrl: null, journeyState: sanitizedState };
+}
+
 export class ActivitiesController {
   /**
    * Admin: Create or update Class Activity with multi-language Demo & Full URLs
@@ -404,6 +448,21 @@ export class ActivitiesController {
         activityId: activity.id,
       });
 
+      const selectedRawLang = selectedLanguage
+        ? rawLanguages.find((l) => l.languageCode === selectedLanguage.languageCode)
+        : rawLanguages[0];
+      const hasDistinctFullUrl = Boolean(
+        selectedRawLang?.demoUrl &&
+          selectedRawLang?.fullUrl &&
+          selectedRawLang.demoUrl.trim() !== selectedRawLang.fullUrl.trim()
+      );
+      const safeResume = resolveTierSafeResumeState({
+        lastVisitedUrl: progress.last_visited_url,
+        journeyStateRaw: progress.journey_state,
+        hasActiveSubscription,
+        hasDistinctFullUrl,
+      });
+
       res.status(200).json({
         success: true,
         data: {
@@ -441,10 +500,10 @@ export class ActivitiesController {
               user.preferredLanguage ||
               selectedLanguage?.languageCode ||
               "en",
-            lastVisitedUrl: progress.last_visited_url || null,
+            lastVisitedUrl: safeResume.lastVisitedUrl,
             lessonLocation: progress.lesson_location || null,
             suspendData: progress.suspend_data || null,
-            journeyState: progress.journey_state ? JSON.parse(progress.journey_state) : null,
+            journeyState: safeResume.journeyState,
             lastPlayedAt: progress.last_played_at,
           },
           monetization: {
@@ -628,6 +687,22 @@ export class ActivitiesController {
         platformLangs.find((l) => l.code === resolvedLang)?.name ||
         resolvedLang.toUpperCase();
 
+      const matchedActivityLang =
+        activityLangs.find((l) => l.language_code === resolvedLang) ||
+        activityLangs.find((l) => l.is_default) ||
+        activityLangs[0];
+      const hasDistinctFullUrl = Boolean(
+        matchedActivityLang?.demo_url &&
+          matchedActivityLang?.full_url &&
+          matchedActivityLang.demo_url.trim() !== matchedActivityLang.full_url.trim()
+      );
+      const safeResume = resolveTierSafeResumeState({
+        lastVisitedUrl: progress.last_visited_url,
+        journeyStateRaw: progress.journey_state,
+        hasActiveSubscription,
+        hasDistinctFullUrl,
+      });
+
       res.status(200).json({
         success: true,
         data: {
@@ -661,11 +736,11 @@ export class ActivitiesController {
             currentCheckpoint: progress.current_checkpoint,
             maxCompletedCheckpoint: progress.max_completed_checkpoint,
             isCompleted: progress.is_journey_completed,
-            lastVisitedUrl: progress.last_visited_url || null,
+            lastVisitedUrl: safeResume.lastVisitedUrl,
             lessonLocation: progress.lesson_location || null,
             suspendData: progress.suspend_data || null,
             preferredLanguage: resolvedLang,
-            journeyState: progress.journey_state ? JSON.parse(progress.journey_state) : null,
+            journeyState: safeResume.journeyState,
             lastPlayedAt: progress.last_played_at,
           },
         },
@@ -728,14 +803,20 @@ export class ActivitiesController {
           mergedJourneyState = {};
         }
       }
+      const incomingLastVisitedUrl =
+        hasActiveSubscription && isPaywallUrl(validated.lastVisitedUrl)
+          ? undefined
+          : validated.lastVisitedUrl;
+
       if (validated.stateData) {
         mergedJourneyState = { ...mergedJourneyState, ...validated.stateData };
       }
       if (validated.score !== undefined) {
         mergedJourneyState.lastScore = validated.score;
       }
-      if (validated.lastVisitedUrl !== undefined) {
-        mergedJourneyState.lastVisitedUrl = validated.lastVisitedUrl;
+      if (incomingLastVisitedUrl !== undefined) {
+        mergedJourneyState.lastVisitedUrl = incomingLastVisitedUrl;
+        mergedJourneyState.lastVisitedTier = hasActiveSubscription ? "full" : "demo";
       }
 
       const normalizedLang = validated.preferredLanguage?.trim().toLowerCase();
@@ -749,7 +830,7 @@ export class ActivitiesController {
         activity.id,
         activity.total_checkpoints,
         {
-          lastVisitedUrl: validated.lastVisitedUrl,
+          lastVisitedUrl: incomingLastVisitedUrl,
           lessonLocation: validated.lessonLocation,
           suspendData: validated.suspendData,
           preferredLanguage: normalizedLang,

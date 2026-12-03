@@ -61,6 +61,13 @@ Bilkul neeche jayein aur jahan `<script src="html5/lib/scripts/bootstrapper.min.
         return;
       }
       var targetSrc = savedWebObjectUrl || origSrc;
+      if (savedWebObjectUrl && origSrc) {
+        var origObjId = (origSrc.match(/story_content\/WebObjects\/([^/]+)/i) || [])[1];
+        var savedObjId = (savedWebObjectUrl.match(/story_content\/WebObjects\/([^/]+)/i) || [])[1];
+        if (origObjId && savedObjId && origObjId !== savedObjId) {
+          targetSrc = origSrc;
+        }
+      }
       var currentSrc = iframe.getAttribute("src") || "";
       if (targetSrc && currentSrc !== targetSrc && (!iframe.dataset.lmsResumed || currentSrc === origSrc || currentSrc === "about:blank")) {
         iframe.dataset.lmsResumed = "1";
@@ -115,6 +122,9 @@ Bilkul neeche jayein aur jahan `<script src="html5/lib/scripts/bootstrapper.min.
               } catch (e) {}
 
               var rel = extractWebObjectRelativePath(d.lastVisitedUrl);
+              if (rel && d.isSubscribed && /(?:^|\/)paynow(?:\.html?)?(?:[?#]|$)/i.test(rel)) {
+                rel = null;
+              }
               if (rel) return finish(rel);
 
               if (d.apiBase) {
@@ -125,7 +135,12 @@ Bilkul neeche jayein aur jahan `<script src="html5/lib/scripts/bootstrapper.min.
                 })
                   .then(function (r) { return r.json(); })
                   .then(function (json) {
-                    finish(extractWebObjectRelativePath(json && json.data && json.data.progress && json.data.progress.lastVisitedUrl));
+                    var apiRel = extractWebObjectRelativePath(json && json.data && json.data.progress && json.data.progress.lastVisitedUrl);
+                    var apiSub = Boolean(json && json.data && json.data.variables && json.data.variables.isSubscribed);
+                    if (apiRel && apiSub && /(?:^|\/)paynow(?:\.html?)?(?:[?#]|$)/i.test(apiRel)) {
+                      apiRel = null;
+                    }
+                    finish(apiRel);
                   })
                   .catch(function () { finish(null); });
                 return;
@@ -316,6 +331,11 @@ Bilkul neeche jayein aur jahan `<script src="html5/lib/scripts/bootstrapper.min.
         (function () {
           try { return sessionStorage.getItem("lms_resume_target"); } catch (e) { return null; }
         })();
+
+      if (state && state.isSubscribed && targetUrl && /(?:^|\/)paynow(?:\.html?)?(?:[?#]|$)/i.test(targetUrl)) {
+        targetUrl = null;
+        try { sessionStorage.removeItem("lms_resume_target"); } catch (e) {}
+      }
 
       if (isEntryVideo && targetUrl && /\/data\/game\//i.test(targetUrl)) {
         var subMatch = targetUrl.match(/story_content\/WebObjects\/[^/]+\/(.+)$/i);
