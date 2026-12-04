@@ -46,9 +46,11 @@ Bilkul neeche jayein aur jahan `<script src="html5/lib/scripts/bootstrapper.min.
         origSrc = iframe.getAttribute("data-orig-src") || iframe.getAttribute("src") || "";
       }
       if (isPreview) {
-        iframe.dataset.lmsResumed = "1";
-        if (origSrc && !/[?&]preview=1(&|$)/.test(origSrc)) {
-          iframe.setAttribute("src", origSrc + (origSrc.indexOf("?") >= 0 ? "&" : "?") + "preview=1");
+        var curPreviewSrc = iframe.getAttribute("src") || "";
+        var previewTarget = origSrc + (origSrc.indexOf("?") >= 0 ? "&" : "?") + "preview=1";
+        if (origSrc && !/[?&]preview=1(&|$)/.test(curPreviewSrc) && curPreviewSrc !== previewTarget) {
+          iframe.dataset.lmsResumed = "1";
+          iframe.setAttribute("src", previewTarget);
         }
         return;
       }

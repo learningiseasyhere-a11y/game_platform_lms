@@ -101,6 +101,7 @@ export function useStudentDashboard() {
 
       const msgType = event.data?.type;
       if (
+        isPlayingGame &&
         !advancing &&
         msgType === "EDUCATION_GAME_CHECKPOINT_COMPLETED" &&
         event.data.completedCheckpoint
@@ -149,7 +150,7 @@ export function useStudentDashboard() {
         } finally {
           advancing = false;
         }
-      } else if (msgType === "EDUCATION_GAME_SAVE_STATE") {
+      } else if (isPlayingGame && msgType === "EDUCATION_GAME_SAVE_STATE") {
         try {
           const res = await api.saveScormState({
             lastVisitedUrl: event.data.lastVisitedUrl,
@@ -225,12 +226,12 @@ export function useStudentDashboard() {
               totalCheckpoints: journeyData?.activity?.totalCheckpoints || 3,
               currentCheckpoint: journeyData?.progress?.currentCheckpoint || 1,
               maxCompletedCheckpoint: journeyData?.progress?.maxCompletedCheckpoint || 0,
-              lastVisitedUrl: journeyData?.progress?.lastVisitedUrl || null,
-              lessonLocation: journeyData?.progress?.lessonLocation || null,
-              suspendData: journeyData?.progress?.suspendData || null,
-              journeyState: journeyData?.progress?.journeyState || null,
-              apiBase: `${BACKEND_BASE_URL}/api/v1`,
-              activityToken: journeyData?.activityToken || null,
+              lastVisitedUrl: isPlayingGame ? journeyData?.progress?.lastVisitedUrl || null : null,
+              lessonLocation: isPlayingGame ? journeyData?.progress?.lessonLocation || null : null,
+              suspendData: isPlayingGame ? journeyData?.progress?.suspendData || null : null,
+              journeyState: isPlayingGame ? journeyData?.progress?.journeyState || null : null,
+              apiBase: isPlayingGame ? `${BACKEND_BASE_URL}/api/v1` : null,
+              activityToken: isPlayingGame ? journeyData?.activityToken || null : null,
             },
           },
           event.origin === "null" ? "*" : event.origin
@@ -259,13 +260,13 @@ export function useStudentDashboard() {
               demoLimit: journeyData?.activity?.demoCheckpoints ?? 1,
               checkpoint: journeyData?.progress?.currentCheckpoint || 1,
               maxCompleted: journeyData?.progress?.maxCompletedCheckpoint || 0,
-              lastVisitedUrl: journeyData?.progress?.lastVisitedUrl || null,
+              lastVisitedUrl: isPlayingGame ? journeyData?.progress?.lastVisitedUrl || null : null,
               cmiCache,
             },
           },
           event.origin === "null" ? "*" : event.origin
         );
-      } else if (msgType === "EDUCATION_GAME_SCORM_COMMIT" && event.data.cmiCache) {
+      } else if (isPlayingGame && msgType === "EDUCATION_GAME_SCORM_COMMIT" && event.data.cmiCache) {
         const cmiCache = event.data.cmiCache as Record<string, string>;
         const completed = Number(cmiCache["cmi.custom.completed_checkpoint"]) || undefined;
         api.saveScormState({
@@ -280,7 +281,7 @@ export function useStudentDashboard() {
 
     window.addEventListener("message", handleGameMessage);
     return () => window.removeEventListener("message", handleGameMessage);
-  }, [journeyData, user, selectedLangCode, platformLanguages, showToast]);
+  }, [journeyData, user, selectedLangCode, platformLanguages, showToast, isPlayingGame]);
 
   // Prevent browser back/refresh during active gameplay
   useEffect(() => {
@@ -353,7 +354,6 @@ export function useStudentDashboard() {
     demoLimit: demoCp,
     isSubscribed: hasActiveSubscription,
     lang: activeLangCode,
-    isPreview: true,
   });
 
   const playerIframeSrcUrl = buildActivityIframeUrl(rawPlayUrl, {
