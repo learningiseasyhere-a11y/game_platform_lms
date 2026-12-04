@@ -7,14 +7,15 @@ import { ReferAndEarnView } from "@/components/ReferAndEarnView";
 import { StudentHeader } from "@/components/dashboard/StudentHeader";
 import { StudentProfileSummaryCard } from "@/components/dashboard/StudentProfileSummaryCard";
 import { ActivityPreviewCard } from "@/components/dashboard/ActivityPreviewCard";
-import { CheckpointsCard } from "@/components/dashboard/CheckpointsCard";
 import { ProfileEditModal } from "@/components/dashboard/ProfileEditModal";
 import { GamePlayerOverlay } from "@/components/dashboard/GamePlayerOverlay";
 import { useStudentDashboard } from "@/components/dashboard/useStudentDashboard";
-import { CheckCircle2, X } from "lucide-react";
+import { Award, CheckCircle2, Crown, Gift, LockOpen, Share2, X } from "lucide-react";
 
 export default function StudentDashboardPage() {
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [copiedInvite, setCopiedInvite] = useState(false);
+
   const {
     user,
     setUser,
@@ -34,18 +35,14 @@ export default function StudentDashboardPage() {
     showToast,
     availableLanguages,
     activeLangCode,
-    activeLangOption,
     switchingLang,
     iframeSrcUrl,
     playerIframeSrcUrl,
     currentCp,
-    maxCp,
     totalCp,
-    demoCp,
     hasActiveSubscription,
     isDemoCompleted,
     subscriptionRequired,
-    progressPercent,
     displayClass,
     handleLanguageSwitch,
     handleStartGame,
@@ -53,6 +50,17 @@ export default function StudentDashboardPage() {
     handleLogout,
     handleSubscriptionActivated,
   } = useStudentDashboard();
+
+  function handleQuickShareOrOpenRefer() {
+    const code = referralStats?.referralCode || user?.referralCode;
+    if (code && typeof window !== "undefined") {
+      const shareUrl = `${window.location.origin}/register?ref=${encodeURIComponent(code)}`;
+      navigator.clipboard?.writeText(shareUrl);
+      setCopiedInvite(true);
+      setTimeout(() => setCopiedInvite(false), 2000);
+    }
+    setShowReferAndEarn(true);
+  }
 
   if (loading) {
     return (
@@ -65,26 +73,15 @@ export default function StudentDashboardPage() {
     );
   }
 
-  const checkpointNames =
-    (activeLangOption && "checkpointNames" in activeLangOption
-      ? activeLangOption.checkpointNames
-      : undefined) ||
-    journeyData?.activity?.checkpointNames ||
-    [];
-
   return (
-    <div className="min-h-screen bg-[url('/dashboard-campus-bg.jpg')] bg-cover bg-center bg-fixed text-light-on-background pb-20 relative font-body">
-      <div className="fixed inset-0 bg-light-background/35 backdrop-blur-[1.5px] pointer-events-none -z-10" />
+    <div className="min-h-screen bg-[url('/dashboard-campus-bg.jpg')] bg-cover bg-center bg-fixed text-light-on-background flex flex-col relative font-body">
+      <div className="fixed inset-0 z-0 bg-light-background/20 pointer-events-none" aria-hidden="true" />
 
-      <StudentHeader
-        fullName={user?.fullName}
-        classGrade={user?.classGrade}
-        onLogout={handleLogout}
-      />
+      <StudentHeader onLogout={handleLogout} />
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <main className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6">
         {toastMessage && (
-          <div className="mb-6 p-4 rounded-2xl bg-success text-white text-xs sm:text-sm font-extrabold flex items-center justify-between shadow-lg border border-mint-green">
+          <div className="p-4 rounded-2xl bg-success text-white text-xs sm:text-sm font-extrabold flex items-center justify-between shadow-lg border border-mint-green">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-white shrink-0" />
               <span>{toastMessage}</span>
@@ -98,72 +95,159 @@ export default function StudentDashboardPage() {
           </div>
         )}
 
-        <div className="rounded-[32px] sm:rounded-[38px] bg-light-background/90 backdrop-blur-xl border border-white shadow-[0_20px_60px_-15px_rgba(30,27,75,0.18)] p-5 sm:p-7 md:p-8 space-y-6">
-          <StudentProfileSummaryCard
-            user={user}
-            displayClass={displayClass}
-            hasActiveSubscription={hasActiveSubscription}
-            isDemoCompleted={isDemoCompleted}
-            referralStats={referralStats}
-            availableLanguages={availableLanguages}
-            activeLangCode={activeLangCode}
-            switchingLang={switchingLang}
-            progressPercent={progressPercent}
-            maxCp={maxCp}
-            totalCp={totalCp}
-            onLanguageSwitch={handleLanguageSwitch}
-            onOpenPaywall={() => setShowPaywall(true)}
-            onOpenReferAndEarn={() => setShowReferAndEarn(true)}
-            onOpenProfileModal={() => setShowProfileModal(true)}
-          />
+        {/* 1. Student Welcome Card */}
+        <StudentProfileSummaryCard
+          user={user}
+          displayClass={displayClass}
+          hasActiveSubscription={hasActiveSubscription}
+          isDemoCompleted={isDemoCompleted}
+          availableLanguages={availableLanguages}
+          activeLangCode={activeLangCode}
+          switchingLang={switchingLang}
+          onLanguageSwitch={handleLanguageSwitch}
+          onOpenPaywall={() => setShowPaywall(true)}
+          onOpenProfileModal={() => setShowProfileModal(true)}
+        />
 
-          {loadingJourney ? (
-            <div className="bg-light-surface border border-light-outline-variant rounded-3xl p-12 text-center text-light-on-surface-variant">
-              <div className="flex items-center justify-center gap-2.5">
-                <div className="w-4 h-4 border-2 border-light-primary border-t-transparent rounded-full animate-spin" />
-                <span className="text-xs sm:text-sm font-extrabold">
-                  Loading your learning checkpoints...
-                </span>
-              </div>
+        {/* 2. Main Play Area: Featured Game Spotlight + Upgrade & Refer Cards */}
+        {loadingJourney ? (
+          <div className="bg-light-surface border border-light-outline-variant rounded-3xl p-12 text-center text-light-on-surface-variant shadow-md">
+            <div className="flex items-center justify-center gap-2.5">
+              <div className="w-4 h-4 border-2 border-light-primary border-t-transparent rounded-full animate-spin" />
+              <span className="text-xs sm:text-sm font-extrabold">
+                Loading your learning adventure...
+              </span>
             </div>
-          ) : journeyData?.hasPackage ? (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-              <ActivityPreviewCard
-                activityTitle={journeyData.activity?.title || "Active Activity"}
-                iframeSrcUrl={iframeSrcUrl}
-                showLivePreview={!isPlayingGame && !showPaywall}
-                subscriptionRequired={subscriptionRequired}
-                hasActiveSubscription={hasActiveSubscription}
-                isDemoCompleted={isDemoCompleted}
-                currentCp={currentCp}
-                availableLanguages={availableLanguages}
-                activeLangCode={activeLangCode}
-                switchingLang={switchingLang}
-                onLanguageSwitch={handleLanguageSwitch}
-                onStartGame={handleStartGame}
-              />
+          </div>
+        ) : journeyData?.hasPackage ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left (8 cols): Hero Game Mission Card */}
+            <ActivityPreviewCard
+              displayClass={displayClass}
+              activityTitle={journeyData.activity?.title || "Interactive Learning Adventure"}
+              iframeSrcUrl={iframeSrcUrl}
+              showLivePreview={!isPlayingGame && !showPaywall}
+              subscriptionRequired={subscriptionRequired}
+              hasActiveSubscription={hasActiveSubscription}
+              isDemoCompleted={isDemoCompleted}
+              availableLanguages={availableLanguages}
+              activeLangCode={activeLangCode}
+              onStartGame={handleStartGame}
+            />
 
-              <CheckpointsCard
-                totalCp={totalCp}
-                demoCp={demoCp}
-                maxCp={maxCp}
-                currentCp={currentCp}
-                hasActiveSubscription={hasActiveSubscription}
-                isDemoCompleted={isDemoCompleted}
-                subscriptionRequired={subscriptionRequired}
-                checkpointNames={checkpointNames}
-                activeLangCode={activeLangCode}
-                onStartGame={handleStartGame}
-                onOpenPaywall={() => setShowPaywall(true)}
-              />
+            {/* Right (4 cols): Unlock Full Plan + Refer & Earn */}
+            <div className="lg:col-span-4 flex flex-col gap-6">
+              {/* Plan Status / Upgrade Card */}
+              <section
+                aria-label={`Full ${displayClass} plan`}
+                className="bg-light-surface rounded-3xl border border-light-outline-variant p-5 sm:p-6 shadow-md flex flex-col gap-4"
+              >
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center ${
+                      hasActiveSubscription
+                        ? "bg-mint-tint text-success"
+                        : "bg-yellow-tint text-sunny-yellow"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {hasActiveSubscription ? (
+                      <Crown className="w-6 h-6" />
+                    ) : (
+                      <Award className="w-6 h-6" />
+                    )}
+                  </div>
+                  <div className="flex flex-col">
+                    <h2 className="text-base sm:text-lg font-extrabold text-light-on-surface">
+                      {hasActiveSubscription ? `${displayClass} Full Access` : `Full ${displayClass} Plan`}
+                    </h2>
+                    <span className="text-xs font-bold text-light-on-surface-variant">
+                      {hasActiveSubscription
+                        ? "All learning games unlocked"
+                        : "Unlock every learning game"}
+                    </span>
+                  </div>
+                </div>
+
+                <p className="text-sm font-medium text-light-on-surface-variant leading-relaxed">
+                  {hasActiveSubscription
+                    ? "You have unlimited access to all interactive lessons and games for your class. Enjoy learning!"
+                    : "Get full access to Math, Science, and Logic games using Razorpay, coupon codes, or referral rewards."}
+                </p>
+
+                {hasActiveSubscription ? (
+                  <button
+                    type="button"
+                    onClick={handleStartGame}
+                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-mint-tint text-on-success-container font-extrabold text-sm hover:bg-mint-green/30 transition-colors cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-success" />
+                    <span>Play Full Games</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowPaywall(true)}
+                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-sunny-yellow hover:bg-[#F5C52C] text-light-on-tertiary-container font-extrabold text-sm shadow-sm border-b-3 border-[#D9A714] transition-all cursor-pointer"
+                  >
+                    <LockOpen className="w-4 h-4" />
+                    <span>Upgrade {displayClass} Plan</span>
+                  </button>
+                )}
+              </section>
+
+              {/* Refer & Earn Rewards Card */}
+              <section
+                aria-label="Refer friends and earn rewards"
+                className="bg-light-surface rounded-3xl border border-light-outline-variant p-5 sm:p-6 shadow-md flex flex-col gap-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="w-11 h-11 shrink-0 rounded-2xl bg-coral-tint text-coral-orange flex items-center justify-center"
+                      aria-hidden="true"
+                    >
+                      <Gift className="w-6 h-6" />
+                    </div>
+                    <div className="flex flex-col">
+                      <h2 className="text-base sm:text-lg font-extrabold text-light-on-surface">
+                        Refer &amp; Earn
+                      </h2>
+                      <span className="text-xs font-bold text-light-on-surface-variant">
+                        Referred: {referralStats?.totalInvited ?? 0} /{" "}
+                        {referralStats?.settings.maxReferralsPerStudent ?? 5} Friends
+                      </span>
+                    </div>
+                  </div>
+
+                  {(referralStats?.rewardWalletBalance ?? 0) > 0 && (
+                    <span className="px-2.5 py-1 rounded-lg bg-mint-tint text-on-success-container text-xs font-mono font-bold">
+                      ₹{referralStats?.rewardWalletBalance}
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-sm font-medium text-light-on-surface-variant leading-relaxed">
+                  Share your invite link with classmates on WhatsApp to earn wallet rewards.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={handleQuickShareOrOpenRefer}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-purple-tint text-light-primary font-extrabold text-sm hover:bg-light-primary hover:text-white transition-colors cursor-pointer"
+                >
+                  <Share2 className="w-4 h-4" />
+                  <span>{copiedInvite ? "Invite Link Copied!" : "Share Invite Link"}</span>
+                </button>
+              </section>
             </div>
-          ) : (
-            <div className="bg-light-surface border border-light-outline-variant rounded-3xl p-8 text-center text-light-on-surface-variant text-xs sm:text-sm font-bold">
-              {journeyData?.message ||
-                "No game package uploaded for your class yet. Please contact your school administrator."}
-            </div>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="bg-light-surface border border-light-outline-variant rounded-3xl p-8 text-center text-light-on-surface-variant text-xs sm:text-sm font-bold shadow-md">
+            {journeyData?.message ||
+              "No game package uploaded for your class yet. Please contact your school administrator."}
+          </div>
+        )}
       </main>
 
       <ProfileEditModal

@@ -10,3 +10,4 @@ export * from "./monetization";
 export * from "./helpdesk";
 export * from "./sales-agents";
 export * from "./sales";
+export * from "./settings";

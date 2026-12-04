@@ -15,6 +15,7 @@ import {
 import { RegisterInput, LoginInput, SendOtpInput, UpdateProfileInput } from "../domain/user";
 import { emailService } from "../../../core/email/email-service";
 import { referralsService } from "../../referrals/referrals-service";
+import { settingsService } from "../../settings/settings-service";
 
 export interface AuthSuccessResult {
   user: {
@@ -39,6 +40,13 @@ export class AuthUseCases {
    * Send 6-digit OTP verification code to student email before registration.
    */
   async sendRegistrationOtp(input: SendOtpInput): Promise<{ message: string }> {
+    const requireEmailVerification = await settingsService.isEmailVerificationRequired();
+    if (!requireEmailVerification) {
+      return {
+        message: "Email verification is currently disabled by Admin.",
+      };
+    }
+
     const normalizedEmail = input.email.toLowerCase().trim();
 
     // 1. Check if email already registered
@@ -103,23 +111,31 @@ export class AuthUseCases {
       throw new ConflictError("An account with this email already exists");
     }
 
-    // 2. Verify Email OTP code
-    const latestOtp = await authRepository.getLatestEmailVerification(normalizedEmail);
-    if (!latestOtp || latestOtp.is_verified || latestOtp.otp_code !== input.otp.trim()) {
-      throw new BadRequestError("Invalid verification code. Please check your email.");
-    }
+    // 2. Verify Email OTP code (if enabled by Admin settings)
+    const requireEmailVerification = await settingsService.isEmailVerificationRequired();
+    if (requireEmailVerification) {
+      const otpCode = (input.otp || "").trim();
+      if (otpCode.length !== 6) {
+        throw new BadRequestError("Verification code must be 6 digits.");
+      }
 
-    if (new Date() > new Date(latestOtp.expires_at)) {
-      throw new BadRequestError("Verification code has expired. Please request a new code.");
-    }
+      const latestOtp = await authRepository.getLatestEmailVerification(normalizedEmail);
+      if (!latestOtp || latestOtp.is_verified || latestOtp.otp_code !== otpCode) {
+        throw new BadRequestError("Invalid verification code. Please check your email.");
+      }
 
-    // Mark OTP as used/verified
-    await authRepository.markEmailVerified(latestOtp.id);
+      if (new Date() > new Date(latestOtp.expires_at)) {
+        throw new BadRequestError("Verification code has expired. Please request a new code.");
+      }
+
+      // Mark OTP as used/verified
+      await authRepository.markEmailVerified(latestOtp.id);
+    }
 
     // 3. Hash password with Argon2id + pepper
     const passwordHash = await hashPassword(input.password);
 
-    // 4. Create user in database (email_verified_at set automatically)
+    // 4. Create user in database
     const user = await authRepository.createUser({
       fullName: input.fullName,
       email: normalizedEmail,
@@ -133,6 +149,7 @@ export class AuthUseCases {
       rawPassword: input.password,
       role: "STUDENT",
       referredByCode: input.referralCode,
+      emailVerified: requireEmailVerification,
     });
 
     // 4b. Attribute registration referral (tracks as REGISTERED or REWARDED per admin rules)

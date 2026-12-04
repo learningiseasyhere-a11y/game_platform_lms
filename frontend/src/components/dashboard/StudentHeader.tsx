@@ -2,54 +2,47 @@
 
 import React from "react";
 import Link from "next/link";
-import { Rocket, LifeBuoy, LogOut } from "lucide-react";
+import { Rocket, Headphones, LogOut } from "lucide-react";
 
 interface StudentHeaderProps {
-  fullName?: string;
-  classGrade?: string;
   onLogout: () => void;
 }
 
-export function StudentHeader({ fullName, classGrade, onLogout }: StudentHeaderProps) {
+export function StudentHeader({ onLogout }: StudentHeaderProps) {
   return (
-    <header className="border-b border-light-outline-variant bg-light-surface/95 backdrop-blur-md sticky top-0 z-30 shadow-xs font-body">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-        <Link href="/dashboard" className="flex items-center gap-3 group">
-          <div className="w-10 h-10 rounded-xl bg-light-primary text-white border-b-2 border-[#4C1D95] flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+    <header className="w-full bg-light-surface border-b border-light-outline-variant sticky top-0 z-20 font-body">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
+        <Link href="/dashboard" className="flex items-center gap-2.5 shrink-0 group">
+          <div className="w-10 h-10 rounded-xl bg-light-primary flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
             <Rocket className="w-5 h-5" />
           </div>
-          <div>
-            <span className="font-extrabold text-light-on-surface tracking-tight text-base block leading-tight">
+          <div className="flex flex-col">
+            <span className="font-extrabold text-base sm:text-lg text-light-on-surface leading-tight whitespace-nowrap">
               XYZSoftware
             </span>
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-light-primary">
+            <span className="hidden sm:inline text-xs font-bold text-light-primary whitespace-nowrap">
               Student Learning Portal
             </span>
           </div>
         </Link>
 
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <Link
             href="/helpdesk"
-            className="px-3.5 py-2 rounded-xl bg-purple-tint/70 hover:bg-purple-tint text-light-primary text-xs font-extrabold border border-light-outline-variant flex items-center gap-1.5 transition-colors"
-            title="Contact Admin Helpdesk"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-light-surface border border-light-outline-variant text-light-on-surface hover:bg-purple-tint transition-colors text-xs sm:text-sm font-bold"
           >
-            <LifeBuoy className="w-4 h-4 text-light-primary" />
-            <span className="hidden sm:inline">Helpdesk</span>
+            <Headphones className="w-4 h-4 text-light-primary" />
+            <span className="whitespace-nowrap">Helpdesk</span>
           </Link>
 
-          <div className="text-right hidden sm:block px-2">
-            <p className="text-xs font-extrabold text-light-on-surface leading-tight">{fullName}</p>
-            <p className="text-[11px] text-light-secondary font-bold">{classGrade || "Class 1"}</p>
-          </div>
-
           <button
+            type="button"
             onClick={onLogout}
-            className="px-3 py-2 rounded-xl bg-light-surface hover:bg-light-error-container text-light-on-surface-variant hover:text-light-error transition-colors cursor-pointer border border-light-outline-variant flex items-center gap-1.5 text-xs font-extrabold"
-            title="Sign Out"
+            aria-label="Sign out"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-light-on-surface-variant hover:bg-light-surface-variant hover:text-light-error transition-colors cursor-pointer text-xs sm:text-sm font-bold"
           >
             <LogOut className="w-4 h-4" />
-            <span className="hidden md:inline">Sign Out</span>
+            <span className="hidden sm:inline whitespace-nowrap">Sign Out</span>
           </button>
         </div>
       </div>

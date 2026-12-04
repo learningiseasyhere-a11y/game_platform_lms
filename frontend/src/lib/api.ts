@@ -495,7 +495,7 @@ export const api = {
     state: string;
     preferredLanguage?: string;
     password: string;
-    otp: string;
+    otp?: string;
     referralCode?: string;
     deviceLabel: string;
     clientPublicKeySpki?: string;
@@ -1206,6 +1206,27 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(data),
     }),
+
+  // Platform Settings
+  getPublicPlatformSettings: () =>
+    request<{ requireEmailVerification: boolean }>("/settings/public", {
+      method: "GET",
+    }),
+
+  getAdminPlatformSettings: () =>
+    request<{ settings: { requireEmailVerification: boolean; updatedAt: string | null } }>(
+      "/settings/admin",
+      { method: "GET" }
+    ),
+
+  updateAdminPlatformSettings: (data: { requireEmailVerification: boolean }) =>
+    request<{ settings: { requireEmailVerification: boolean; updatedAt: string | null } }>(
+      "/settings/admin",
+      {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }
+    ),
 };
 
 export type TicketCategory =

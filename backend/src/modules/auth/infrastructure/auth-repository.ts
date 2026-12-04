@@ -31,6 +31,7 @@ export class AuthRepository {
     role?: "STUDENT" | "ADMIN" | "SALES";
     referredByCode?: string;
     preferredLanguage?: string;
+    emailVerified?: boolean;
   }): Promise<User> {
     const [result] = await db.insert(users).values({
       full_name: data.fullName,
@@ -46,7 +47,7 @@ export class AuthRepository {
       role: data.role || "STUDENT",
       referred_by_code: data.referredByCode ? data.referredByCode.trim().toUpperCase() : null,
       is_active: true,
-      email_verified_at: new Date(),
+      email_verified_at: data.emailVerified === false ? null : new Date(),
     });
 
     const newId = Number(result.insertId);

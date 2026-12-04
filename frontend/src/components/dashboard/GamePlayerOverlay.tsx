@@ -47,7 +47,7 @@ export function GamePlayerOverlay({
               </h1>
               <div className="flex items-center gap-2 text-[10px] text-slate-400">
                 <span className="text-indigo-300 font-semibold">
-                  Stage {currentCp} of {totalCp}
+                  {hasActiveSubscription ? "Full Access" : "Free Demo"}
                 </span>
                 <span>•</span>
                 <span className="text-emerald-400 flex items-center gap-1 font-medium">

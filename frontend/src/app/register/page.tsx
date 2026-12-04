@@ -49,6 +49,7 @@ export default function RegisterPage() {
   const [loadingLanguages, setLoadingLanguages] = useState(true);
   const [loading, setLoading] = useState(false);
   const [sendingOtp, setSendingOtp] = useState(false);
+  const [requireEmailVerification, setRequireEmailVerification] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // OTP Verification Modal state
@@ -85,10 +86,14 @@ export default function RegisterPage() {
   useEffect(() => {
     async function loadDropdowns() {
       try {
-        const [clsRes, langRes] = await Promise.all([
+        const [clsRes, langRes, settingsRes] = await Promise.all([
           api.getActiveClasses(),
           api.getActiveLanguages(),
+          api.getPublicPlatformSettings(),
         ]);
+        if (settingsRes.success && settingsRes.data) {
+          setRequireEmailVerification(Boolean(settingsRes.data.requireEmailVerification));
+        }
         if (clsRes.success && clsRes.data?.classes) {
           setClassesList(clsRes.data.classes);
         }
@@ -147,6 +152,41 @@ export default function RegisterPage() {
       return;
     }
 
+    if (!requireEmailVerification) {
+      setLoading(true);
+      try {
+        const deviceLabel = getDeviceLabel();
+        const clientPublicKeySpki = await getOrCreateDevicePublicKey();
+
+        const res = await api.register({
+          fullName: formData.fullName,
+          mobileNumber: formData.mobileNumber,
+          classGrade: formData.classGrade,
+          schoolName: formData.schoolName,
+          city: formData.city,
+          state: formData.state,
+          preferredLanguage: formData.preferredLanguage || languagesList[0]?.code || "en",
+          email: formData.email,
+          password: formData.password,
+          referralCode: referralCode.trim() || undefined,
+          deviceLabel,
+          clientPublicKeySpki,
+        });
+
+        if (!res.success) {
+          setErrorMessage(res.error?.message || "Registration failed. Please check your details.");
+          setLoading(false);
+          return;
+        }
+
+        window.location.href = "/dashboard";
+      } catch {
+        setErrorMessage("An unexpected error occurred. Please ensure backend is running.");
+        setLoading(false);
+      }
+      return;
+    }
+
     setSendingOtp(true);
 
     try {
@@ -176,6 +216,41 @@ export default function RegisterPage() {
   // Resend OTP code
   async function handleResendOtp() {
     if (otpCountdown > 0 || sendingOtp) return;
+    if (!requireEmailVerification) {
+      setLoading(true);
+      try {
+        const deviceLabel = getDeviceLabel();
+        const clientPublicKeySpki = await getOrCreateDevicePublicKey();
+
+        const res = await api.register({
+          fullName: formData.fullName,
+          mobileNumber: formData.mobileNumber,
+          classGrade: formData.classGrade,
+          schoolName: formData.schoolName,
+          city: formData.city,
+          state: formData.state,
+          preferredLanguage: formData.preferredLanguage || languagesList[0]?.code || "en",
+          email: formData.email,
+          password: formData.password,
+          referralCode: referralCode.trim() || undefined,
+          deviceLabel,
+          clientPublicKeySpki,
+        });
+
+        if (!res.success) {
+          setErrorMessage(res.error?.message || "Registration failed. Please check your details.");
+          setLoading(false);
+          return;
+        }
+
+        window.location.href = "/dashboard";
+      } catch {
+        setErrorMessage("An unexpected error occurred. Please ensure backend is running.");
+        setLoading(false);
+      }
+      return;
+    }
+
     setSendingOtp(true);
     setOtpError(null);
 
@@ -328,7 +403,9 @@ export default function RegisterPage() {
                   Student Registration
                 </h1>
                 <p className="text-light-on-surface-variant text-xs sm:text-sm font-semibold">
-                  Create your XYZSoftware account and verify via email
+                  {requireEmailVerification
+                    ? "Create your XYZSoftware account and verify via email"
+                    : "Create your XYZSoftware account and bind this study device"}
                 </p>
               </div>
             </div>
