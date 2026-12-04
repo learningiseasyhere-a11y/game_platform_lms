@@ -68,38 +68,45 @@ export function ProfileEditModal({ isOpen, user, onClose, onSaved }: ProfileEdit
     }
   }
 
+  const inputClassName =
+    "w-full px-3.5 py-2.5 rounded-xl border border-light-outline bg-light-surface focus:outline-none focus:ring-4 focus:ring-purple-tint focus:border-light-primary text-xs sm:text-sm font-semibold text-light-on-surface transition-all";
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="bg-white border border-slate-200 rounded-3xl w-full max-w-lg p-6 sm:p-7 shadow-2xl animate-in fade-in zoom-in-95 duration-200 my-8">
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/55 backdrop-blur-xs p-4 overflow-y-auto font-body">
+      <div className="bg-light-surface border border-light-outline-variant rounded-3xl w-full max-w-lg p-6 sm:p-7 shadow-2xl my-8">
+        <div className="flex items-center justify-between pb-4 border-b border-light-outline-variant mb-5">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600">
+            <div className="p-2.5 rounded-2xl bg-purple-tint border border-light-primary/20 text-light-primary">
               <Edit3 className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900">Update Profile Details</h3>
-              <p className="text-xs text-slate-500">Edit your personal contact info</p>
+              <h3 className="text-base font-extrabold text-light-on-surface">
+                Update Profile Details
+              </h3>
+              <p className="text-xs font-semibold text-light-on-surface-variant">
+                Edit your student contact info
+              </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition-colors"
+            className="p-1.5 text-light-on-surface-variant hover:text-light-on-surface rounded-xl hover:bg-light-surface-variant transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {profileError && (
-          <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div className="mb-4 p-3 rounded-xl bg-light-error-container border border-light-error/25 text-light-on-error-container text-xs font-bold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-light-error" />
             <span>{profileError}</span>
           </div>
         )}
 
         <form onSubmit={handleSaveProfile} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Full Name <span className="text-rose-500">*</span>
+            <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
+              Full Name <span className="text-light-error">*</span>
             </label>
             <input
               type="text"
@@ -107,13 +114,13 @@ export function ProfileEditModal({ isOpen, user, onClose, onSaved }: ProfileEdit
               value={profileForm.fullName}
               onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })}
               placeholder="Enter full name"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-xs text-slate-900"
+              className={inputClassName}
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
                 Mobile Number
               </label>
               <input
@@ -121,11 +128,11 @@ export function ProfileEditModal({ isOpen, user, onClose, onSaved }: ProfileEdit
                 value={profileForm.mobileNumber}
                 onChange={(e) => setProfileForm({ ...profileForm, mobileNumber: e.target.value })}
                 placeholder="10-digit mobile"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-xs text-slate-900"
+                className={inputClassName}
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
                 School Name
               </label>
               <input
@@ -133,67 +140,71 @@ export function ProfileEditModal({ isOpen, user, onClose, onSaved }: ProfileEdit
                 value={profileForm.schoolName}
                 onChange={(e) => setProfileForm({ ...profileForm, schoolName: e.target.value })}
                 placeholder="Enter school name"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-xs text-slate-900"
+                className={inputClassName}
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">City</label>
+              <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
+                City
+              </label>
               <input
                 type="text"
                 value={profileForm.city}
                 onChange={(e) => setProfileForm({ ...profileForm, city: e.target.value })}
                 placeholder="Enter city"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-xs text-slate-900"
+                className={inputClassName}
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">State</label>
+              <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
+                State
+              </label>
               <input
                 type="text"
                 value={profileForm.state}
                 onChange={(e) => setProfileForm({ ...profileForm, state: e.target.value })}
                 placeholder="Enter state"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-xs text-slate-900"
+                className={inputClassName}
               />
             </div>
           </div>
 
-          <div className="pt-2 border-t border-slate-100">
-            <div className="p-3.5 bg-amber-50/90 border border-amber-200/90 rounded-2xl flex items-start justify-between gap-3 text-xs text-amber-950">
-              <div className="flex items-start gap-3">
-                <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="pt-2 border-t border-light-outline-variant">
+            <div className="p-3.5 bg-yellow-tint border border-sunny-yellow/35 rounded-2xl flex items-start justify-between gap-3 text-xs text-light-on-tertiary-container">
+              <div className="flex items-start gap-2.5">
+                <Lock className="w-4 h-4 text-sunny-yellow shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold block text-amber-900">Password changes:</span>
-                  <span className="text-[11px] text-amber-800 leading-snug">
-                    To change or reset your password, please contact with Admin.
+                  <span className="font-extrabold block">Password changes:</span>
+                  <span className="text-[11px] font-semibold leading-snug">
+                    To change or reset your password, please contact Admin Helpdesk.
                   </span>
                 </div>
               </div>
               <Link
                 href="/helpdesk"
-                className="shrink-0 px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold transition-colors"
+                className="shrink-0 px-3 py-1.5 rounded-xl bg-sunny-yellow hover:bg-[#D97706] text-light-on-surface text-[11px] font-extrabold transition-colors"
               >
                 Contact Admin
               </Link>
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 mt-5">
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-light-outline-variant mt-5">
             <button
               type="button"
               onClick={onClose}
               disabled={savingProfile}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer transition-colors"
+              className="px-4 py-2.5 rounded-xl border border-light-outline text-light-on-surface hover:bg-light-surface-variant text-xs font-extrabold cursor-pointer transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={savingProfile}
-              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-60"
+              className="px-5 py-2.5 rounded-xl bg-light-primary hover:bg-purple-hover text-white text-xs font-extrabold border-b-3 border-[#4C1D95] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
             >
               {savingProfile ? (
                 <>

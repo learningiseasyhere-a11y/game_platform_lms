@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { api, ClassItem, LanguageItem } from "@/lib/api";
 import { getDeviceLabel, getOrCreateDevicePublicKey } from "@/lib/device-binding";
+import { EduDoodleBackground } from "@/components/EduDoodleBackground";
 import {
   User,
   Mail,
@@ -13,11 +14,11 @@ import {
   MapPin,
   Lock,
   ArrowRight,
-  Gamepad2,
+  ArrowLeft,
+  Rocket,
   ChevronDown,
   Eye,
   EyeOff,
-  CheckCircle2,
   ShieldCheck,
   X,
   RotateCcw,
@@ -235,7 +236,6 @@ export default function RegisterPage() {
         return;
       }
 
-      // Redirect directly to dashboard upon successful registration and device binding
       window.location.href = "/dashboard";
     } catch {
       setOtpError("An unexpected error occurred. Please ensure backend is running.");
@@ -243,366 +243,446 @@ export default function RegisterPage() {
     }
   }
 
+  const inputClassName =
+    "w-full pl-10 pr-4 py-2.5 bg-light-surface border border-light-outline rounded-xl text-light-on-surface placeholder:text-light-on-surface-variant/60 text-sm font-semibold focus:outline-none focus:border-light-primary focus:ring-4 focus:ring-purple-tint transition-all";
+
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50">
-      <div className="w-full max-w-xl bg-white border border-slate-200 rounded-3xl p-8 shadow-xl shadow-slate-200/50">
-        {/* Header */}
-        <div className="text-center mb-6">
-          <div className="inline-flex p-3 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 mb-4 shadow-sm">
-            <Gamepad2 className="w-7 h-7" />
-          </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Education Game Registration
-          </h1>
-          <p className="text-slate-500 text-sm mt-1">
-            Create your account and bind this machine as your learning device
-          </p>
+    <div className="relative min-h-screen flex flex-col justify-center py-8 px-4 sm:px-6 lg:px-8 font-body">
+      <EduDoodleBackground />
+
+      <div className="relative z-10 max-w-6xl w-full mx-auto">
+        {/* Top bar */}
+        <div className="mb-6 flex items-center justify-between">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-light-surface border border-light-outline-variant text-light-on-surface text-xs font-extrabold hover:bg-purple-tint transition-colors shadow-xs"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Home</span>
+          </Link>
+
+          <Link href="/" className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-light-primary text-white flex items-center justify-center">
+              <Rocket className="w-4 h-4" />
+            </div>
+            <span className="font-extrabold text-light-on-surface text-sm">EduQuest Kids</span>
+          </Link>
         </div>
 
-        {/* Referral Invite Banner (if opened via shareable link) */}
-        {referralInfo?.valid && (
-          <div className="mb-6 p-4 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl flex items-start gap-3">
-            <div className="p-2 rounded-xl bg-emerald-100 text-emerald-700 shrink-0">
-              <Gift className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-xs font-extrabold text-emerald-900 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Invited by {referralInfo.referrerName}!</span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          {/* Left Sticky Adventure Panel */}
+          <div className="hidden lg:flex lg:col-span-5 lg:sticky lg:top-8 flex-col space-y-5">
+            <div className="bg-light-surface border border-light-outline-variant rounded-3xl p-4 shadow-xl shadow-light-primary/10">
+              <div className="rounded-2xl overflow-hidden bg-purple-tint/35">
+                <img
+                  src="/stitch/register-hero.png"
+                  alt="Students starting their interactive learning quest"
+                  className="w-full h-auto object-cover block"
+                />
               </div>
-              <p className="text-[11px] text-emerald-800 mt-0.5">
-                {referralInfo.discountValue && referralInfo.discountValue > 0 ? (
-                  <>
-                    Complete registration to unlock{" "}
-                    <strong>
-                      {referralInfo.discountType === "PERCENT"
-                        ? `${referralInfo.discountValue}% OFF`
-                        : `₹${referralInfo.discountValue} OFF`}
-                    </strong>{" "}
-                    on your subscription! (Code: <span className="font-mono font-bold">{referralCode}</span>)
-                  </>
-                ) : (
-                  <>
-                    Registering through official partner link (Code:{" "}
-                    <span className="font-mono font-bold">{referralCode}</span>)
-                  </>
-                )}
+              <div className="px-2 pt-4 pb-2 space-y-1.5">
+                <h2 className="text-2xl font-extrabold text-light-on-surface tracking-tight">
+                  Your Learning Adventure Starts Here!
+                </h2>
+                <p className="text-xs sm:text-sm font-semibold text-light-on-surface-variant leading-relaxed">
+                  Join thousands of school learners playing interactive stages in Math, English, and Logic—complete with instant progress checkpoints.
+                </p>
+              </div>
+            </div>
+
+            {/* Safe Single Device Banner */}
+            <div className="p-4 bg-mint-tint/85 border border-success/25 rounded-2xl flex items-start gap-3 shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-success text-white flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-extrabold text-on-success-container">
+                  One Safe Learning Device
+                </h3>
+                <p className="text-xs font-semibold text-on-success-container/85 mt-0.5 leading-relaxed">
+                  For your child&apos;s security, each student account binds cleanly to this study laptop or tablet to keep progress protected.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Form Card */}
+          <div className="lg:col-span-7 bg-light-surface border border-light-outline-variant rounded-3xl p-6 sm:p-8 shadow-xl shadow-light-primary/10">
+            {/* Card Header */}
+            <div className="flex items-center gap-4 mb-6 pb-5 border-b border-light-outline-variant">
+              <div className="w-12 h-12 rounded-2xl bg-purple-tint border border-light-primary/20 text-light-primary flex items-center justify-center shrink-0">
+                <Rocket className="w-6 h-6" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-extrabold text-light-on-surface tracking-tight">
+                  Student Registration
+                </h1>
+                <p className="text-light-on-surface-variant text-xs sm:text-sm font-semibold">
+                  Create your EduQuest Kids account and verify via email
+                </p>
+              </div>
+            </div>
+
+            {/* Referral Invite Banner */}
+            {referralInfo?.valid && (
+              <div className="mb-5 p-4 bg-mint-tint/80 border border-success/25 rounded-2xl flex items-start gap-3">
+                <div className="p-2 rounded-xl bg-success text-white shrink-0">
+                  <Gift className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-xs font-extrabold text-on-success-container flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Invited by {referralInfo.referrerName}!</span>
+                  </div>
+                  <p className="text-xs font-semibold text-on-success-container/90 mt-0.5">
+                    {referralInfo.discountValue && referralInfo.discountValue > 0 ? (
+                      <>
+                        Complete registration to unlock{" "}
+                        <strong>
+                          {referralInfo.discountType === "PERCENT"
+                            ? `${referralInfo.discountValue}% OFF`
+                            : `₹${referralInfo.discountValue} OFF`}
+                        </strong>{" "}
+                        on your class plan! (Code:{" "}
+                        <span className="font-mono font-bold">{referralCode}</span>)
+                      </>
+                    ) : (
+                      <>
+                        Registering through partner link (Code:{" "}
+                        <span className="font-mono font-bold">{referralCode}</span>)
+                      </>
+                    )}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {referralInfo && !referralInfo.valid && referralInfo.reason && (
+              <div className="mb-5 p-3.5 bg-yellow-tint border border-sunny-yellow/40 rounded-2xl text-light-on-tertiary-container text-xs font-bold">
+                {referralInfo.reason}
+              </div>
+            )}
+
+            {/* Error Alert */}
+            {errorMessage && (
+              <div className="mb-5 p-4 bg-light-error-container border border-light-error/25 rounded-2xl text-light-on-error-container text-xs font-bold">
+                {errorMessage}
+              </div>
+            )}
+
+            {/* Form */}
+            <form onSubmit={handleInitialSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div className="md:col-span-12">
+                <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
+                  Full Name
+                </label>
+                <div className="relative">
+                  <User className="w-4 h-4 text-light-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    name="fullName"
+                    required
+                    value={formData.fullName}
+                    onChange={handleChange}
+                    placeholder="Rohan Sharma"
+                    className={inputClassName}
+                  />
+                </div>
+              </div>
+
+              <div className="md:col-span-6">
+                <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
+                  Mobile Number
+                </label>
+                <div className="relative">
+                  <Phone className="w-4 h-4 text-light-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="tel"
+                    name="mobileNumber"
+                    required
+                    value={formData.mobileNumber}
+                    onChange={handleChange}
+                    placeholder="9876543210"
+                    className={inputClassName}
+                  />
+                </div>
+              </div>
+
+              <div className="md:col-span-6">
+                <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
+                  Class / Grade
+                </label>
+                <div className="relative">
+                  <BookOpen className="w-4 h-4 text-light-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <select
+                    name="classGrade"
+                    required
+                    value={formData.classGrade}
+                    onChange={handleChange}
+                    disabled={loadingClasses}
+                    className={`w-full pl-10 pr-9 py-2.5 bg-light-surface border border-light-outline rounded-xl text-sm font-semibold focus:outline-none focus:border-light-primary focus:ring-4 focus:ring-purple-tint transition-all appearance-none cursor-pointer ${
+                      formData.classGrade
+                        ? "text-light-on-surface"
+                        : "text-light-on-surface-variant/60"
+                    }`}
+                  >
+                    <option value="" disabled>
+                      {loadingClasses ? "Loading classes..." : "-- Select Class / Grade --"}
+                    </option>
+                    {classesList.map((c) => (
+                      <option key={c.id} value={c.name} className="text-light-on-surface">
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-4 h-4 text-light-on-surface-variant absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              </div>
+
+              <div className="md:col-span-12">
+                <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
+                  School Name
+                </label>
+                <div className="relative">
+                  <School className="w-4 h-4 text-light-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    name="schoolName"
+                    required
+                    value={formData.schoolName}
+                    onChange={handleChange}
+                    placeholder="Delhi Public School"
+                    className={inputClassName}
+                  />
+                </div>
+              </div>
+
+              <div className="md:col-span-12">
+                <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
+                  Default Activity Language
+                </label>
+                <div className="relative">
+                  <Globe className="w-4 h-4 text-light-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <select
+                    name="preferredLanguage"
+                    required
+                    value={formData.preferredLanguage}
+                    onChange={handleChange}
+                    disabled={loadingLanguages}
+                    className={`w-full pl-10 pr-9 py-2.5 bg-light-surface border border-light-outline rounded-xl text-sm font-semibold focus:outline-none focus:border-light-primary focus:ring-4 focus:ring-purple-tint transition-all appearance-none cursor-pointer ${
+                      formData.preferredLanguage
+                        ? "text-light-on-surface"
+                        : "text-light-on-surface-variant/60"
+                    }`}
+                  >
+                    <option value="" disabled>
+                      {loadingLanguages
+                        ? "Loading languages..."
+                        : "-- Select Default Language --"}
+                    </option>
+                    {languagesList.map((lang) => (
+                      <option key={lang.id} value={lang.code} className="text-light-on-surface">
+                        {lang.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-4 h-4 text-light-on-surface-variant absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              </div>
+
+              <div className="md:col-span-6">
+                <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
+                  City
+                </label>
+                <div className="relative">
+                  <MapPin className="w-4 h-4 text-light-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    name="city"
+                    required
+                    value={formData.city}
+                    onChange={handleChange}
+                    placeholder="New Delhi"
+                    className={inputClassName}
+                  />
+                </div>
+              </div>
+
+              <div className="md:col-span-6">
+                <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
+                  State
+                </label>
+                <div className="relative">
+                  <MapPin className="w-4 h-4 text-light-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    name="state"
+                    required
+                    value={formData.state}
+                    onChange={handleChange}
+                    placeholder="Delhi"
+                    className={inputClassName}
+                  />
+                </div>
+              </div>
+
+              <div className="md:col-span-12">
+                <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
+                  Email Address
+                </label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-light-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="email"
+                    name="email"
+                    required
+                    value={formData.email}
+                    onChange={handleChange}
+                    placeholder="student@example.com"
+                    className={inputClassName}
+                  />
+                </div>
+              </div>
+
+              <div className="md:col-span-6">
+                <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
+                  Password
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-light-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    name="password"
+                    required
+                    value={formData.password}
+                    onChange={handleChange}
+                    placeholder="Min 8 chars"
+                    className="w-full pl-10 pr-10 py-2.5 bg-light-surface border border-light-outline rounded-xl text-light-on-surface placeholder:text-light-on-surface-variant/60 text-sm font-semibold focus:outline-none focus:border-light-primary focus:ring-4 focus:ring-purple-tint transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-light-on-surface-variant hover:text-light-on-surface cursor-pointer p-0.5 rounded-md focus:outline-none transition-colors"
+                    tabIndex={-1}
+                    title={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="md:col-span-6">
+                <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
+                  Confirm Password
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-light-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type={showConfirmPassword ? "text" : "password"}
+                    name="confirmPassword"
+                    required
+                    value={formData.confirmPassword}
+                    onChange={handleChange}
+                    placeholder="Repeat password"
+                    className="w-full pl-10 pr-10 py-2.5 bg-light-surface border border-light-outline rounded-xl text-light-on-surface placeholder:text-light-on-surface-variant/60 text-sm font-semibold focus:outline-none focus:border-light-primary focus:ring-4 focus:ring-purple-tint transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-light-on-surface-variant hover:text-light-on-surface cursor-pointer p-0.5 rounded-md focus:outline-none transition-colors"
+                    tabIndex={-1}
+                    title={showConfirmPassword ? "Hide password" : "Show password"}
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="md:col-span-12 pt-2">
+                <button
+                  type="submit"
+                  disabled={sendingOtp || loading}
+                  className="w-full py-3.5 px-5 bg-light-primary hover:bg-purple-hover text-white font-extrabold rounded-2xl text-sm border-b-4 border-[#4C1D95] active:translate-y-0.5 active:border-b-2 transition-all shadow-lg shadow-light-primary/20 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                >
+                  {sendingOtp ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <span>Sending Verification Code to Email...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Create Account &amp; Bind Device</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+
+            {/* Footer Links */}
+            <div className="mt-6 pt-5 border-t border-light-outline-variant text-center space-y-2">
+              <p className="text-light-on-surface-variant text-xs font-semibold">
+                Already registered?{" "}
+                <Link href="/login" className="text-light-primary hover:underline font-extrabold">
+                  Sign In here
+                </Link>
+              </p>
+              <p className="text-light-on-surface-variant text-xs font-semibold">
+                Having OTP or registration issues?{" "}
+                <Link href="/helpdesk" className="text-light-secondary hover:underline font-extrabold">
+                  Contact Admin Helpdesk
+                </Link>
               </p>
             </div>
           </div>
-        )}
-
-        {referralInfo && !referralInfo.valid && referralInfo.reason && (
-          <div className="mb-6 p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-amber-800 text-xs">
-            {referralInfo.reason}
-          </div>
-        )}
-
-        {/* Error Alert */}
-        {errorMessage && (
-          <div className="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-xs">
-            {errorMessage}
-          </div>
-        )}
-
-        {/* Form */}
-        <form onSubmit={handleInitialSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Full Name</label>
-            <div className="relative">
-              <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                name="fullName"
-                required
-                value={formData.fullName}
-                onChange={handleChange}
-                placeholder="Rohan Sharma"
-                className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 transition-all"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Mobile Number (or OTP purpose)
-              </label>
-              <div className="relative">
-                <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="tel"
-                  name="mobileNumber"
-                  required
-                  value={formData.mobileNumber}
-                  onChange={handleChange}
-                  placeholder="9876543210"
-                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 transition-all"
-                />
-              </div>
-            </div>
-
-            {/* Class Dropdown */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Class / Grade
-              </label>
-              <div className="relative">
-                <BookOpen className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <select
-                  name="classGrade"
-                  required
-                  value={formData.classGrade}
-                  onChange={handleChange}
-                  disabled={loadingClasses}
-                  className={`w-full pl-10 pr-9 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 transition-all appearance-none cursor-pointer ${
-                    formData.classGrade ? "text-slate-900" : "text-slate-400"
-                  }`}
-                >
-                  <option value="" disabled className="text-slate-400">
-                    {loadingClasses ? "Loading classes..." : "-- Select Class / Grade --"}
-                  </option>
-                  {classesList.map((c) => (
-                    <option key={c.id} value={c.name} className="text-slate-900">
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">School Name</label>
-            <div className="relative">
-              <School className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                name="schoolName"
-                required
-                value={formData.schoolName}
-                onChange={handleChange}
-                placeholder="Delhi Public School"
-                className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 transition-all"
-              />
-            </div>
-          </div>
-
-          {/* Default Language Dropdown */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Default Activity Language
-            </label>
-            <div className="relative">
-              <Globe className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <select
-                name="preferredLanguage"
-                required
-                value={formData.preferredLanguage}
-                onChange={handleChange}
-                disabled={loadingLanguages}
-                className={`w-full pl-10 pr-9 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 transition-all appearance-none cursor-pointer ${
-                  formData.preferredLanguage ? "text-slate-900" : "text-slate-400"
-                }`}
-              >
-                <option value="" disabled className="text-slate-400">
-                  {loadingLanguages ? "Loading languages..." : "-- Select Default Language --"}
-                </option>
-                {languagesList.map((lang) => (
-                  <option key={lang.id} value={lang.code} className="text-slate-900">
-                    {lang.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-          </div>
-
-          {/* City and State */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">City</label>
-              <div className="relative">
-                <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  name="city"
-                  required
-                  value={formData.city}
-                  onChange={handleChange}
-                  placeholder="New Delhi"
-                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 transition-all"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">State</label>
-              <div className="relative">
-                <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  name="state"
-                  required
-                  value={formData.state}
-                  onChange={handleChange}
-                  placeholder="Delhi"
-                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 transition-all"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Email Address</label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="email"
-                name="email"
-                required
-                value={formData.email}
-                onChange={handleChange}
-                placeholder="student@example.com"
-                className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 transition-all"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  required
-                  value={formData.password}
-                  onChange={handleChange}
-                  placeholder="Min 8 chars"
-                  className="w-full pl-10 pr-10 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer p-0.5 rounded-md focus:outline-none transition-colors"
-                  tabIndex={-1}
-                  title={showPassword ? "Hide password" : "Show password"}
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Confirm Password</label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type={showConfirmPassword ? "text" : "password"}
-                  name="confirmPassword"
-                  required
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                  placeholder="Repeat password"
-                  className="w-full pl-10 pr-10 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer p-0.5 rounded-md focus:outline-none transition-colors"
-                  tabIndex={-1}
-                  title={showConfirmPassword ? "Hide password" : "Show password"}
-                >
-                  {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={sendingOtp || loading}
-            className="w-full mt-2 py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition-all shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
-          >
-            {sendingOtp ? (
-              <>
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>Sending Verification Code to Email...</span>
-              </>
-            ) : (
-              <>
-                <span>Complete Registration &amp; Bind Device</span>
-                <ArrowRight className="w-4 h-4" />
-              </>
-            )}
-          </button>
-        </form>
-
-        {/* Footer */}
-        <div className="mt-6 pt-4 border-t border-slate-100 text-center space-y-2">
-          <p className="text-slate-500 text-xs">
-            Already registered?{" "}
-            <Link
-              href="/login"
-              className="text-indigo-600 hover:text-indigo-700 font-semibold transition-colors"
-            >
-              Sign In here
-            </Link>
-          </p>
-          <p className="text-slate-500 text-xs">
-            Having OTP or registration issues?{" "}
-            <Link
-              href="/helpdesk"
-              className="text-indigo-600 hover:text-indigo-700 font-semibold transition-colors"
-            >
-              Contact Admin Helpdesk
-            </Link>
-          </p>
         </div>
       </div>
 
       {/* Email OTP Verification Modal */}
       {showOtpModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/55 backdrop-blur-xs p-4">
+          <div className="bg-light-surface border border-light-outline-variant rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative">
             <button
               type="button"
               onClick={() => setShowOtpModal(false)}
-              className="absolute top-5 right-5 p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="absolute top-5 right-5 p-1.5 rounded-xl text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-variant transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
             <div className="text-center mb-5">
-              <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center mx-auto mb-3.5 shadow-xs">
+              <div className="w-14 h-14 rounded-2xl bg-purple-tint border border-light-primary/20 text-light-primary flex items-center justify-center mx-auto mb-3.5 shadow-xs">
                 <Mail className="w-7 h-7" />
               </div>
-              <h3 className="text-xl font-bold text-slate-900 tracking-tight">Verify Your Email</h3>
-              <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+              <h3 className="text-xl font-extrabold text-light-on-surface tracking-tight">
+                Verify Your Email
+              </h3>
+              <p className="text-xs sm:text-sm font-semibold text-light-on-surface-variant mt-1.5 leading-relaxed">
                 We sent a 6-digit verification code to <br />
-                <strong className="text-slate-800 font-semibold">{formData.email}</strong>.
-                Enter the code below to complete registration and activate your account.
+                <strong className="text-light-on-surface font-extrabold">{formData.email}</strong>.
+                Enter the code below to activate your account.
               </p>
             </div>
 
             {otpError && (
-              <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs text-center font-medium">
+              <div className="mb-4 p-3 bg-light-error-container border border-light-error/25 rounded-xl text-light-on-error-container text-xs text-center font-bold">
                 {otpError}
               </div>
             )}
 
             {otpSuccessMsg && !otpError && (
-              <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-700 text-xs text-center font-medium">
+              <div className="mb-4 p-3 bg-mint-tint border border-success/25 rounded-xl text-on-success-container text-xs text-center font-bold">
                 {otpSuccessMsg}
               </div>
             )}
 
             <form onSubmit={handleFinalRegister} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 text-center mb-2">
+                <label className="block text-xs font-extrabold text-light-on-surface text-center mb-2">
                   Enter 6-Digit Code
                 </label>
                 <input
@@ -617,22 +697,22 @@ export default function RegisterPage() {
                     if (otpError) setOtpError(null);
                   }}
                   placeholder="123456"
-                  className="w-full text-center font-mono text-3xl font-bold tracking-[0.4em] py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 placeholder:text-slate-300 placeholder:tracking-normal placeholder:font-normal placeholder:text-xl"
+                  className="w-full text-center font-mono text-3xl font-bold tracking-[0.4em] py-3 bg-light-surface-variant border border-light-outline rounded-2xl text-light-on-surface focus:outline-none focus:border-light-primary focus:ring-4 focus:ring-purple-tint placeholder:text-light-on-surface-variant/40 placeholder:tracking-normal placeholder:font-normal placeholder:text-xl"
                 />
               </div>
 
-              {/* Resend Timer / Action */}
-              <div className="text-center text-xs text-slate-500 py-1">
+              <div className="text-center text-xs font-semibold text-light-on-surface-variant py-1">
                 {otpCountdown > 0 ? (
                   <span>
-                    Resend code in <strong className="text-indigo-600 font-mono">{otpCountdown}s</strong>
+                    Resend code in{" "}
+                    <strong className="text-light-primary font-mono">{otpCountdown}s</strong>
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={handleResendOtp}
                     disabled={sendingOtp}
-                    className="text-indigo-600 hover:text-indigo-800 font-semibold cursor-pointer flex items-center justify-center gap-1 mx-auto disabled:opacity-50"
+                    className="text-light-primary hover:underline font-extrabold cursor-pointer flex items-center justify-center gap-1.5 mx-auto disabled:opacity-50"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>{sendingOtp ? "Sending code..." : "Resend Verification Code"}</span>
@@ -643,12 +723,12 @@ export default function RegisterPage() {
               <button
                 type="submit"
                 disabled={loading || otpCode.length !== 6}
-                className="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition-all shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                className="w-full py-3.5 px-5 bg-light-primary hover:bg-purple-hover text-white font-extrabold rounded-2xl text-sm border-b-4 border-[#4C1D95] active:translate-y-0.5 transition-all shadow-lg shadow-light-primary/20 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 {loading ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>Verifying Code &amp; Activating Account...</span>
+                    <span>Verifying &amp; Activating...</span>
                   </>
                 ) : (
                   <>
@@ -658,11 +738,11 @@ export default function RegisterPage() {
                 )}
               </button>
 
-              <div className="text-center pt-2">
+              <div className="text-center pt-1">
                 <button
                   type="button"
                   onClick={() => setShowOtpModal(false)}
-                  className="text-xs text-slate-400 hover:text-slate-600 cursor-pointer font-medium"
+                  className="text-xs font-bold text-light-on-surface-variant hover:text-light-on-surface cursor-pointer"
                 >
                   Change Email Address / Edit Details
                 </button>

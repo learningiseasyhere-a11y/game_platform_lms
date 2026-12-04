@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, ApiUser, SupportTicketItem, TicketCategory } from "@/lib/api";
+import { EduDoodleBackground } from "@/components/EduDoodleBackground";
 import {
   LifeBuoy,
   Send,
@@ -20,6 +21,7 @@ import {
   Check,
   Loader2,
   ShieldCheck,
+  RefreshCw,
 } from "lucide-react";
 
 const CATEGORY_OPTIONS: { value: TicketCategory; label: string }[] = [
@@ -138,22 +140,22 @@ export default function HelpdeskPage() {
       case "RESOLVED":
       case "CLOSED":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <CheckCircle2 className="w-3 h-3" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-mint-tint text-on-success-container border border-success/20">
+            <CheckCircle2 className="w-3.5 h-3.5" />
             <span>Resolved</span>
           </span>
         );
       case "IN_PROGRESS":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-            <Clock className="w-3 h-3" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-yellow-tint text-light-on-tertiary-container border border-sunny-yellow/30">
+            <Clock className="w-3.5 h-3.5" />
             <span>In Progress</span>
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-            <AlertCircle className="w-3 h-3" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-purple-tint text-light-on-primary-container border border-light-primary/20">
+            <AlertCircle className="w-3.5 h-3.5" />
             <span>Open (Pending Admin)</span>
           </span>
         );
@@ -161,10 +163,12 @@ export default function HelpdeskPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-16">
+    <div className="relative min-h-screen text-light-on-background flex flex-col font-body">
+      <EduDoodleBackground />
+
       {/* Top Navbar */}
-      <header className="border-b border-slate-200 bg-white/90 backdrop-blur-md sticky top-0 z-20">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <header className="relative z-20 sticky top-0 border-b border-light-outline-variant bg-light-surface/90 backdrop-blur-md">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link
               href={
@@ -176,16 +180,17 @@ export default function HelpdeskPage() {
                       : "/dashboard"
                   : "/"
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-light-surface-variant hover:bg-purple-tint text-light-on-surface text-xs font-extrabold border border-light-outline-variant transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{user ? "Back to Dashboard" : "Home"}</span>
+              <span>{user ? "Back to Dashboard" : "Back to Home"}</span>
             </Link>
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-lg bg-indigo-600 text-white">
+
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-light-primary text-white flex items-center justify-center shadow-xs">
                 <Gamepad2 className="w-4 h-4" />
               </div>
-              <span className="font-bold text-slate-900 text-sm hidden sm:inline">
+              <span className="font-extrabold text-light-on-surface text-sm hidden sm:inline">
                 Education Game Helpdesk
               </span>
             </div>
@@ -193,21 +198,21 @@ export default function HelpdeskPage() {
 
           <div className="flex items-center gap-2 text-xs">
             {checkingAuth ? null : user ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-mint-tint border border-success/25 text-on-success-container font-extrabold">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Registered: {user.fullName}</span>
+                <span>{user.fullName}</span>
               </span>
             ) : (
               <div className="flex items-center gap-2">
                 <Link
                   href="/login"
-                  className="px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 font-semibold"
+                  className="px-3.5 py-2 rounded-xl text-light-on-surface hover:bg-light-surface-variant font-bold transition-colors"
                 >
                   Sign In
                 </Link>
                 <Link
                   href="/register"
-                  className="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-semibold"
+                  className="px-4 py-2 rounded-xl bg-light-primary hover:bg-purple-hover text-white font-extrabold border-b-2 border-[#4C1D95] transition-all"
                 >
                   Register
                 </Link>
@@ -217,42 +222,42 @@ export default function HelpdeskPage() {
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <main className="relative z-10 max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-1">
         {/* Hero */}
         <div className="text-center mb-8">
-          <div className="inline-flex p-3 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 mb-3 shadow-xs">
+          <div className="inline-flex w-14 h-14 items-center justify-center rounded-2xl bg-purple-tint border border-light-primary/20 text-light-primary mb-4 shadow-xs">
             <LifeBuoy className="w-7 h-7" />
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Contact Admin &amp; Support Helpdesk
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-light-on-surface tracking-tight">
+            Admin &amp; Student Helpdesk
           </h1>
-          <p className="text-slate-500 text-xs sm:text-sm mt-1.5 max-w-xl mx-auto">
-            Having trouble logging in, resetting your password, unlocking your device, or facing an issue in a game? Submit a ticket below—both registered students and guests can get help!
+          <p className="text-light-on-surface-variant text-sm font-semibold mt-2 max-w-xl mx-auto leading-relaxed">
+            Need help signing in, unlocking your study device, resetting a password, or reporting a game issue? Submit a ticket or track your request below.
           </p>
         </div>
 
         {/* Mode Tabs */}
-        <div className="flex p-1.5 rounded-2xl bg-slate-200/70 border border-slate-200 max-w-md mx-auto mb-8">
+        <div className="flex p-1.5 rounded-2xl bg-light-surface border border-light-outline-variant max-w-md mx-auto mb-8 shadow-xs">
           <button
             onClick={() => setActiveTab("submit")}
-            className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer flex items-center justify-center gap-2 ${
               activeTab === "submit"
-                ? "bg-white text-indigo-700 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-light-primary text-white shadow-sm"
+                : "text-light-on-surface-variant hover:text-light-on-surface"
             }`}
           >
-            <Send className="w-3.5 h-3.5" />
+            <Send className="w-4 h-4" />
             <span>Submit a Problem</span>
           </button>
           <button
             onClick={() => setActiveTab("track")}
-            className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer flex items-center justify-center gap-2 ${
               activeTab === "track"
-                ? "bg-white text-indigo-700 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-light-primary text-white shadow-sm"
+                : "text-light-on-surface-variant hover:text-light-on-surface"
             }`}
           >
-            <Search className="w-3.5 h-3.5" />
+            <Search className="w-4 h-4" />
             <span>
               {user ? `My Tickets (${myTickets.length})` : "Track Ticket Status"}
             </span>
@@ -261,28 +266,28 @@ export default function HelpdeskPage() {
 
         {activeTab === "submit" ? (
           createdTicket ? (
-            <div className="bg-white border border-emerald-200 rounded-3xl p-8 text-center shadow-lg">
-              <div className="w-16 h-16 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto mb-4">
+            <div className="bg-light-surface border border-success/30 rounded-3xl p-8 text-center shadow-xl shadow-light-primary/5">
+              <div className="w-16 h-16 rounded-2xl bg-mint-tint border border-success/25 text-success flex items-center justify-center mx-auto mb-4">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
-              <h2 className="text-xl font-extrabold text-slate-900">
+              <h2 className="text-2xl font-extrabold text-light-on-surface">
                 Support Ticket Submitted!
               </h2>
-              <p className="text-xs text-slate-500 mt-1.5 max-w-md mx-auto">
-                Your problem has been sent directly to the Admin Priority Queue. Save your Ticket Number below to check resolution status anytime:
+              <p className="text-sm font-semibold text-light-on-surface-variant mt-2 max-w-md mx-auto">
+                Your request has been sent to the Admin Priority Queue. Save your Ticket Number below to check live resolution updates:
               </p>
 
-              <div className="my-6 inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-slate-50 border border-slate-200">
-                <span className="font-mono text-xl font-black text-indigo-700 tracking-wider">
+              <div className="my-6 inline-flex items-center gap-3 px-6 py-3.5 rounded-2xl bg-light-surface-variant border border-light-outline-variant">
+                <span className="font-mono text-2xl font-bold text-light-primary tracking-wider">
                   {createdTicket.ticket_number}
                 </span>
                 <button
                   onClick={() => handleCopyTicketNumber(createdTicket.ticket_number)}
-                  className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-indigo-600 cursor-pointer"
+                  className="p-2 rounded-xl bg-light-surface border border-light-outline-variant text-light-on-surface-variant hover:text-light-primary cursor-pointer transition-colors"
                   title="Copy Ticket Number"
                 >
                   {copiedTicketNo ? (
-                    <Check className="w-4 h-4 text-emerald-600" />
+                    <Check className="w-4 h-4 text-success" />
                   ) : (
                     <Copy className="w-4 h-4" />
                   )}
@@ -298,64 +303,64 @@ export default function HelpdeskPage() {
                     setCreatedTicket(null);
                     setActiveTab("track");
                   }}
-                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+                  className="px-6 py-3 rounded-xl bg-light-primary hover:bg-purple-hover text-white text-xs sm:text-sm font-extrabold border-b-4 border-[#4C1D95] cursor-pointer transition-all"
                 >
                   View Ticket Status
                 </button>
                 <button
                   onClick={() => setCreatedTicket(null)}
-                  className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                  className="px-6 py-3 rounded-xl bg-light-surface-variant hover:bg-purple-tint text-light-on-surface text-xs sm:text-sm font-extrabold border border-light-outline-variant cursor-pointer transition-colors"
                 >
                   Submit Another Issue
                 </button>
               </div>
             </div>
           ) : (
-            <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm">
+            <div className="bg-light-surface border border-light-outline-variant rounded-3xl p-6 sm:p-8 shadow-xl shadow-light-primary/5">
               {submitError && (
-                <div className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
+                <div className="mb-5 p-4 rounded-2xl bg-light-error-container border border-light-error/25 text-light-on-error-container text-xs sm:text-sm font-bold flex items-center gap-2.5">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-light-error" />
                   <span>{submitError}</span>
                 </div>
               )}
 
-              <form onSubmit={handleSubmitTicket} className="space-y-4">
+              <form onSubmit={handleSubmitTicket} className="space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                      Your Full Name <span className="text-rose-500">*</span>
+                    <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
+                      Your Full Name <span className="text-light-error">*</span>
                     </label>
                     <div className="relative">
-                      <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <User className="w-4 h-4 text-light-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         required
                         readOnly={!!user}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder="Enter your name"
-                        className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-indigo-600 ${
-                          user ? "bg-slate-50 text-slate-600" : "bg-white"
+                        placeholder="Enter your full name"
+                        className={`w-full pl-10 pr-3.5 py-3 rounded-xl border border-light-outline text-sm font-semibold text-light-on-surface placeholder:text-light-on-surface-variant/60 focus:outline-none focus:border-light-primary focus:ring-4 focus:ring-purple-tint transition-all ${
+                          user ? "bg-light-surface-variant text-light-on-surface-variant" : "bg-light-surface"
                         }`}
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                      Email Address <span className="text-rose-500">*</span>
+                    <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
+                      Email Address <span className="text-light-error">*</span>
                     </label>
                     <div className="relative">
-                      <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <Mail className="w-4 h-4 text-light-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" />
                       <input
                         type="email"
                         required
                         readOnly={!!user}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="you@example.com"
-                        className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-indigo-600 ${
-                          user ? "bg-slate-50 text-slate-600" : "bg-white"
+                        placeholder="student@example.com"
+                        className={`w-full pl-10 pr-3.5 py-3 rounded-xl border border-light-outline text-sm font-semibold text-light-on-surface placeholder:text-light-on-surface-variant/60 focus:outline-none focus:border-light-primary focus:ring-4 focus:ring-purple-tint transition-all ${
+                          user ? "bg-light-surface-variant text-light-on-surface-variant" : "bg-light-surface"
                         }`}
                       />
                     </div>
@@ -364,29 +369,29 @@ export default function HelpdeskPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
                       Mobile Number (Optional)
                     </label>
                     <div className="relative">
-                      <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <Phone className="w-4 h-4 text-light-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" />
                       <input
                         type="tel"
                         value={mobile}
                         onChange={(e) => setMobile(e.target.value)}
                         placeholder="10-digit mobile"
-                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-indigo-600"
+                        className="w-full pl-10 pr-3.5 py-3 rounded-xl border border-light-outline bg-light-surface text-sm font-semibold text-light-on-surface placeholder:text-light-on-surface-variant/60 focus:outline-none focus:border-light-primary focus:ring-4 focus:ring-purple-tint transition-all"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                      Problem Category <span className="text-rose-500">*</span>
+                    <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
+                      Problem Category <span className="text-light-error">*</span>
                     </label>
                     <select
                       value={category}
                       onChange={(e) => setCategory(e.target.value as TicketCategory)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-indigo-600"
+                      className="w-full px-3.5 py-3 rounded-xl border border-light-outline bg-light-surface text-sm font-bold text-light-on-surface focus:outline-none focus:border-light-primary focus:ring-4 focus:ring-purple-tint transition-all cursor-pointer"
                     >
                       {CATEGORY_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -398,22 +403,22 @@ export default function HelpdeskPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Subject / Issue Title <span className="text-rose-500">*</span>
+                  <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
+                    Subject / Issue Title <span className="text-light-error">*</span>
                   </label>
                   <input
                     type="text"
                     required
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
-                    placeholder="e.g. Need device lock reset for my new laptop"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-indigo-600"
+                    placeholder="e.g. Need device lock reset for my new study laptop"
+                    className="w-full px-4 py-3 rounded-xl border border-light-outline bg-light-surface text-sm font-semibold text-light-on-surface placeholder:text-light-on-surface-variant/60 focus:outline-none focus:border-light-primary focus:ring-4 focus:ring-purple-tint transition-all"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Describe Your Problem <span className="text-rose-500">*</span>
+                  <label className="block text-xs font-extrabold text-light-on-surface mb-1.5">
+                    Describe Your Problem <span className="text-light-error">*</span>
                   </label>
                   <textarea
                     required
@@ -421,14 +426,14 @@ export default function HelpdeskPage() {
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Please explain the problem you are facing in detail..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-indigo-600"
+                    className="w-full px-4 py-3 rounded-xl border border-light-outline bg-light-surface text-sm font-semibold text-light-on-surface placeholder:text-light-on-surface-variant/60 focus:outline-none focus:border-light-primary focus:ring-4 focus:ring-purple-tint transition-all"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="w-full py-3.5 px-6 rounded-2xl bg-light-primary hover:bg-purple-hover text-white text-sm font-extrabold border-b-4 border-[#4C1D95] active:translate-y-0.5 active:border-b-2 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {submitting ? (
                     <>
@@ -446,15 +451,14 @@ export default function HelpdeskPage() {
             </div>
           )
         ) : (
-          /* TRACK TICKET STATUS TAB */
           <div className="space-y-6">
-            {/* Guest Lookup Form (or manual lookup) */}
-            <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs">
-              <h3 className="text-sm font-bold text-slate-900 mb-1">
-                Lookup Ticket by Ticket Number &amp; Email
+            {/* Guest Lookup Form */}
+            <div className="bg-light-surface border border-light-outline-variant rounded-3xl p-6 sm:p-7 shadow-xl shadow-light-primary/5">
+              <h3 className="text-base font-extrabold text-light-on-surface mb-1">
+                Lookup Ticket by Number &amp; Email
               </h3>
-              <p className="text-xs text-slate-500 mb-4">
-                Check live resolution status and Admin replies without signing in
+              <p className="text-xs sm:text-sm font-semibold text-light-on-surface-variant mb-4">
+                Check live resolution status and Admin replies without signing in.
               </p>
 
               <form onSubmit={handleTrackGuest} className="grid grid-cols-1 sm:grid-cols-12 gap-3">
@@ -464,7 +468,7 @@ export default function HelpdeskPage() {
                   value={trackTicketNo}
                   onChange={(e) => setTrackTicketNo(e.target.value.toUpperCase())}
                   placeholder="Ticket # (e.g. TKT-48219)"
-                  className="sm:col-span-4 px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono font-bold uppercase"
+                  className="sm:col-span-4 px-3.5 py-3 rounded-xl border border-light-outline bg-light-surface text-xs sm:text-sm font-mono font-bold uppercase text-light-on-surface focus:outline-none focus:border-light-primary focus:ring-4 focus:ring-purple-tint"
                 />
                 <input
                   type="email"
@@ -472,49 +476,53 @@ export default function HelpdeskPage() {
                   value={trackEmail}
                   onChange={(e) => setTrackEmail(e.target.value)}
                   placeholder="Email used while submitting"
-                  className="sm:col-span-5 px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs"
+                  className="sm:col-span-5 px-3.5 py-3 rounded-xl border border-light-outline bg-light-surface text-xs sm:text-sm font-semibold text-light-on-surface focus:outline-none focus:border-light-primary focus:ring-4 focus:ring-purple-tint"
                 />
                 <button
                   type="submit"
                   disabled={tracking}
-                  className="sm:col-span-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                  className="sm:col-span-3 py-3 px-4 rounded-xl bg-light-primary hover:bg-purple-hover text-white text-xs sm:text-sm font-extrabold border-b-4 border-[#4C1D95] cursor-pointer disabled:opacity-50 transition-all"
                 >
                   {tracking ? "Checking..." : "Check Status"}
                 </button>
               </form>
 
               {trackError && (
-                <div className="mt-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+                <div className="mt-4 p-3.5 rounded-xl bg-light-error-container border border-light-error/25 text-light-on-error-container text-xs font-bold">
                   {trackError}
                 </div>
               )}
 
               {trackedTicket && (
-                <div className="mt-5 p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="mt-5 p-5 rounded-2xl bg-light-surface-variant border border-light-outline-variant space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-black text-indigo-700 text-sm">
+                      <span className="font-mono font-bold text-light-primary text-sm">
                         {trackedTicket.ticket_number}
                       </span>
-                      <span className="text-slate-400">•</span>
-                      <span className="text-xs text-slate-500">
+                      <span className="text-light-on-surface-variant">•</span>
+                      <span className="text-xs font-semibold text-light-on-surface-variant">
                         Submitted {new Date(trackedTicket.created_at).toLocaleString()}
                       </span>
                     </div>
                     {renderStatusBadge(trackedTicket.status)}
                   </div>
-                  <h4 className="text-sm font-bold text-slate-900">{trackedTicket.subject}</h4>
-                  <p className="text-xs text-slate-600">{trackedTicket.description}</p>
+                  <h4 className="text-sm font-extrabold text-light-on-surface">
+                    {trackedTicket.subject}
+                  </h4>
+                  <p className="text-xs sm:text-sm font-medium text-light-on-surface-variant">
+                    {trackedTicket.description}
+                  </p>
                   {trackedTicket.admin_reply ? (
-                    <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
-                      <strong className="block mb-1 flex items-center gap-1">
-                        <MessageSquare className="w-3.5 h-3.5" />
+                    <div className="p-4 rounded-xl bg-mint-tint border border-success/25 text-xs sm:text-sm text-on-success-container font-semibold">
+                      <strong className="block mb-1 flex items-center gap-1.5 font-extrabold">
+                        <MessageSquare className="w-4 h-4" />
                         Admin Response:
                       </strong>
                       <span>{trackedTicket.admin_reply}</span>
                     </div>
                   ) : (
-                    <div className="text-[11px] text-slate-500 italic">
+                    <div className="text-xs font-semibold text-light-on-surface-variant italic">
                       Waiting for admin review.
                     </div>
                   )}
@@ -524,23 +532,26 @@ export default function HelpdeskPage() {
 
             {/* Logged-in Student Tickets List */}
             {user && (
-              <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs">
+              <div className="bg-light-surface border border-light-outline-variant rounded-3xl p-6 sm:p-7 shadow-xl shadow-light-primary/5">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-bold text-slate-900">Your Submitted Tickets</h3>
+                  <h3 className="text-base font-extrabold text-light-on-surface">
+                    Your Submitted Tickets
+                  </h3>
                   <button
                     onClick={loadMyTickets}
-                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-tint text-light-on-primary-container text-xs font-extrabold hover:bg-light-primary hover:text-white transition-colors cursor-pointer"
                   >
-                    Refresh
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Refresh</span>
                   </button>
                 </div>
 
                 {loadingMyTickets ? (
-                  <div className="py-8 text-center text-xs text-slate-400">
+                  <div className="py-8 text-center text-xs font-bold text-light-on-surface-variant">
                     Loading your tickets...
                   </div>
                 ) : myTickets.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-slate-500">
+                  <div className="py-8 text-center text-xs font-semibold text-light-on-surface-variant">
                     You have not submitted any helpdesk tickets yet.
                   </div>
                 ) : (
@@ -548,24 +559,26 @@ export default function HelpdeskPage() {
                     {myTickets.map((t) => (
                       <div
                         key={t.id}
-                        className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2"
+                        className="p-4 rounded-2xl border border-light-outline-variant bg-light-surface-variant/60 space-y-2"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold text-xs text-indigo-700">
+                            <span className="font-mono font-bold text-xs text-light-primary">
                               {t.ticket_number}
                             </span>
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-[11px] font-semibold text-light-on-surface-variant">
                               {new Date(t.created_at).toLocaleDateString()}
                             </span>
                           </div>
                           {renderStatusBadge(t.status)}
                         </div>
-                        <p className="text-xs font-bold text-slate-900">{t.subject}</p>
-                        <p className="text-xs text-slate-600">{t.description}</p>
+                        <p className="text-sm font-extrabold text-light-on-surface">{t.subject}</p>
+                        <p className="text-xs font-medium text-light-on-surface-variant">
+                          {t.description}
+                        </p>
                         {t.admin_reply && (
-                          <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
-                            <strong className="block mb-0.5">Admin Reply:</strong>
+                          <div className="p-3.5 rounded-xl bg-mint-tint border border-success/25 text-xs font-semibold text-on-success-container">
+                            <strong className="block mb-0.5 font-extrabold">Admin Reply:</strong>
                             {t.admin_reply}
                           </div>
                         )}

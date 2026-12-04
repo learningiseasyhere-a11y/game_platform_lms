@@ -50,81 +50,88 @@ export function StudentProfileSummaryCard({
   onOpenReferAndEarn,
   onOpenProfileModal,
 }: StudentProfileSummaryCardProps) {
+  const firstName = user?.fullName?.split(" ")[0] || "Student";
+
   return (
-    <div className="bg-white/90 backdrop-blur-xl border border-white/80 rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-sm relative overflow-hidden">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4 min-w-0">
+    <div className="bg-light-surface border border-light-outline-variant rounded-3xl p-5 sm:p-6 shadow-md shadow-light-primary/5 relative overflow-hidden">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-4 min-w-0">
           <div className="relative shrink-0 flex items-center justify-center">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-sky-400 via-indigo-500 to-pink-500 p-[2.5px] shadow-md shadow-indigo-500/20">
-              <div className="w-full h-full rounded-full bg-white p-0.5 overflow-hidden">
-                <img
-                  src="/default_profile.jpeg"
-                  alt={user?.fullName || "Student Profile"}
-                  className="w-full h-full rounded-full object-cover select-none"
-                />
-              </div>
+            <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-sky-tint p-1 border-2 border-light-primary/25 shadow-sm overflow-hidden">
+              <img
+                src="/stitch/student-avatar.png"
+                alt={user?.fullName || "Student Avatar"}
+                className="w-full h-full rounded-xl object-cover select-none"
+              />
             </div>
           </div>
 
           <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight truncate leading-tight">
-              {user?.fullName || "Student"}
-            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-light-on-surface tracking-tight truncate leading-tight">
+                Hi, {firstName}!
+              </h1>
+              {user?.fullName && user.fullName !== firstName && (
+                <span className="text-xs font-bold text-light-on-surface-variant truncate">
+                  ({user.fullName})
+                </span>
+              )}
+            </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600 mt-1">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-indigo-50 border border-indigo-200/80 rounded-lg font-bold text-indigo-900 text-[11px] shadow-xs">
-                <BookOpen className="w-3 h-3 text-indigo-600" />
+            <div className="flex flex-wrap items-center gap-1.5 text-xs mt-2">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-sky-tint border border-light-secondary/25 rounded-xl font-extrabold text-light-on-secondary-container text-[11px]">
+                <BookOpen className="w-3 h-3 text-light-secondary" />
                 <span>{displayClass}</span>
               </span>
 
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-white/95 border border-slate-200/90 rounded-lg font-medium text-slate-700 text-[11px] shadow-xs">
-                <Mail className="w-3 h-3 text-blue-600" />
-                <span className="truncate max-w-[200px]">{user?.email}</span>
-              </span>
-
-              {user?.schoolName && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-white/95 border border-slate-200/90 rounded-lg font-medium text-slate-700 text-[11px] shadow-xs">
-                  <School className="w-3 h-3 text-purple-600" />
-                  <span className="truncate max-w-[180px]">{user.schoolName}</span>
-                </span>
-              )}
-
-              {user?.mobileNumber && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-white/95 border border-slate-200/90 rounded-lg font-medium text-slate-700 text-[11px] shadow-xs">
-                  <Phone className="w-3 h-3 text-emerald-600" />
-                  <span>{user.mobileNumber}</span>
-                </span>
-              )}
-
-              {(user?.city || user?.state) && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-white/95 border border-slate-200/90 rounded-lg font-medium text-slate-700 text-[11px] shadow-xs">
-                  <MapPin className="w-3 h-3 text-rose-500" />
-                  <span>{[user.city, user.state].filter(Boolean).join(", ")}</span>
-                </span>
-              )}
-
               {hasActiveSubscription ? (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-50 border border-emerald-200 rounded-lg font-bold text-emerald-700 text-[11px] shadow-xs">
-                  <Crown className="w-3 h-3 text-emerald-600" />
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-mint-tint border border-success/25 rounded-xl font-extrabold text-on-success-container text-[11px]">
+                  <Crown className="w-3 h-3 text-success" />
                   <span>Premium Active</span>
                 </span>
               ) : (
                 <button
                   onClick={onOpenPaywall}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg font-bold text-amber-800 text-[11px] shadow-xs cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-yellow-tint hover:bg-sunny-yellow/30 border border-sunny-yellow/40 rounded-xl font-extrabold text-light-on-tertiary-container text-[11px] cursor-pointer transition-colors"
                 >
-                  <Sparkles className="w-3 h-3 text-amber-600" />
+                  <Sparkles className="w-3 h-3 text-sunny-yellow" />
                   <span>{isDemoCompleted ? "Upgrade to Unlock" : "Free Demo"}</span>
                 </button>
+              )}
+
+              {user?.schoolName && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-light-surface-variant border border-light-outline-variant rounded-xl font-bold text-light-on-surface-variant text-[11px]">
+                  <School className="w-3 h-3 text-light-primary" />
+                  <span className="truncate max-w-[180px]">{user.schoolName}</span>
+                </span>
+              )}
+
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-light-surface-variant border border-light-outline-variant rounded-xl font-bold text-light-on-surface-variant text-[11px]">
+                <Mail className="w-3 h-3 text-light-secondary" />
+                <span className="truncate max-w-[190px]">{user?.email}</span>
+              </span>
+
+              {user?.mobileNumber && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-light-surface-variant border border-light-outline-variant rounded-xl font-bold text-light-on-surface-variant text-[11px]">
+                  <Phone className="w-3 h-3 text-success" />
+                  <span>{user.mobileNumber}</span>
+                </span>
+              )}
+
+              {(user?.city || user?.state) && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-light-surface-variant border border-light-outline-variant rounded-xl font-bold text-light-on-surface-variant text-[11px]">
+                  <MapPin className="w-3 h-3 text-coral-orange" />
+                  <span>{[user.city, user.state].filter(Boolean).join(", ")}</span>
+                </span>
               )}
 
               {user?.referralCode && (
                 <button
                   onClick={onOpenReferAndEarn}
                   title="Open Refer & Earn to invite friends and track referrals!"
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg font-bold text-purple-800 text-[11px] shadow-xs cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-purple-tint hover:bg-light-primary/15 border border-light-primary/20 rounded-xl font-extrabold text-light-on-primary-container text-[11px] cursor-pointer transition-colors"
                 >
-                  <Gift className="w-3 h-3 text-purple-600" />
+                  <Gift className="w-3 h-3 text-light-primary" />
                   <span>
                     Referred: {referralStats?.totalInvited ?? 0}/
                     {referralStats?.settings.maxReferralsPerStudent ?? 5}
@@ -135,22 +142,23 @@ export function StudentProfileSummaryCard({
           </div>
         </div>
 
+        {/* Right Actions */}
         <div className="shrink-0 flex flex-wrap items-center gap-2.5">
           {availableLanguages.length > 0 && (
             <label
-              className="px-3 py-2 bg-white hover:bg-indigo-50/50 border border-slate-200 hover:border-indigo-300 rounded-xl shadow-xs flex items-center gap-2 transition-colors"
+              className="px-3 py-2 bg-light-surface hover:bg-light-surface-variant border border-light-outline rounded-xl shadow-xs flex items-center gap-2 transition-colors"
               title="Change Default Activity Language"
             >
-              <Globe className="w-4 h-4 text-indigo-600 shrink-0" />
+              <Globe className="w-4 h-4 text-light-secondary shrink-0" />
               <div className="leading-tight">
-                <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                <span className="block text-[9px] font-extrabold uppercase tracking-wider text-light-on-surface-variant">
                   Language
                 </span>
                 <select
                   value={activeLangCode}
                   disabled={switchingLang}
                   onChange={(e) => onLanguageSwitch(e.target.value)}
-                  className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer pr-1"
+                  className="bg-transparent text-xs font-extrabold text-light-on-surface focus:outline-none cursor-pointer pr-1"
                   aria-label="Change preferred language"
                 >
                   {availableLanguages.map((lang) => (
@@ -166,12 +174,12 @@ export function StudentProfileSummaryCard({
           {user?.referralCode && (
             <button
               onClick={onOpenReferAndEarn}
-              className="px-3.5 py-2 sm:px-4 sm:py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold rounded-xl text-xs transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-2.5 bg-yellow-tint hover:bg-sunny-yellow/35 text-light-on-tertiary-container font-extrabold border border-sunny-yellow/40 border-b-3 border-b-sunny-yellow/70 rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Gift className="w-3.5 h-3.5 text-amber-300" />
+              <Gift className="w-3.5 h-3.5 text-coral-orange" />
               <span>Refer &amp; Earn</span>
               {(referralStats?.rewardWalletBalance ?? 0) > 0 && (
-                <span className="px-1.5 py-0.5 rounded-md bg-white/20 text-[10px] font-extrabold">
+                <span className="px-1.5 py-0.5 rounded-md bg-light-surface text-[10px] font-mono font-bold text-light-on-surface">
                   ₹{referralStats?.rewardWalletBalance}
                 </span>
               )}
@@ -180,24 +188,25 @@ export function StudentProfileSummaryCard({
 
           <button
             onClick={onOpenProfileModal}
-            className="px-3.5 py-2 sm:px-4 sm:py-2.5 bg-white hover:bg-slate-50 text-indigo-700 font-bold border border-indigo-200 hover:border-indigo-300 rounded-xl text-xs transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer hover:shadow-sm"
+            className="px-3.5 py-2.5 bg-light-surface hover:bg-purple-tint/50 text-light-primary font-extrabold border border-light-outline border-b-3 border-b-light-outline rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <Edit3 className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Update Profile</span>
+            <Edit3 className="w-3.5 h-3.5 text-light-primary" />
+            <span>My Profile</span>
           </button>
         </div>
       </div>
 
-      <div className="mt-3.5 pt-3 border-t border-slate-100">
-        <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 mb-1.5">
+      {/* Overall Linear Progress Bar */}
+      <div className="mt-4 pt-3.5 border-t border-light-outline-variant">
+        <div className="flex items-center justify-between text-xs font-extrabold text-light-on-surface mb-1.5">
           <span>Total Progress: {progressPercent}% Complete</span>
-          <span className="text-indigo-600 font-semibold">
+          <span className="text-light-primary font-mono">
             {maxCp} / {totalCp} Checkpoints
           </span>
         </div>
-        <div className="w-full bg-slate-100 h-2 sm:h-2.5 rounded-full overflow-hidden p-0.5 shadow-inner border border-slate-200/80">
+        <div className="w-full bg-light-surface-variant h-3 rounded-full overflow-hidden p-0.5 border border-light-outline-variant">
           <div
-            className="bg-indigo-600 h-full rounded-full transition-all duration-700 shadow-sm"
+            className="bg-gradient-to-r from-light-primary via-[#8B5CF6] to-mint-green h-full rounded-full transition-all duration-700"
             style={{ width: `${progressPercent}%` }}
           />
         </div>

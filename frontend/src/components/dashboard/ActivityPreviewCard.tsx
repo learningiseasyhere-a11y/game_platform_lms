@@ -36,7 +36,7 @@ export function ActivityPreviewCard({
   return (
     <div
       onClick={onStartGame}
-      className="lg:col-span-7 relative overflow-hidden rounded-3xl h-[380px] sm:h-[440px] lg:h-[500px] flex flex-col justify-between bg-slate-100 select-none group cursor-pointer border border-white/80 shadow-sm"
+      className="lg:col-span-7 relative overflow-hidden rounded-3xl h-[380px] sm:h-[440px] lg:h-[500px] flex flex-col justify-between bg-light-surface select-none group cursor-pointer border-2 border-light-outline-variant shadow-md shadow-light-primary/5"
       title={subscriptionRequired ? "Click to upgrade & unlock Stage 2" : "Click to play activity"}
     >
       {/* Live Activity HTML Page (Unmounts when player or paywall is active to avoid dual-iframe clash) */}
@@ -52,43 +52,44 @@ export function ActivityPreviewCard({
           />
         </div>
       ) : (
-        <div className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none select-none bg-gradient-to-br from-indigo-950 via-slate-900 to-sky-950" />
+        <div className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none select-none bg-gradient-to-br from-[#2E1065] via-[#1E1B4B] to-[#0C4A6E]" />
       )}
 
-      {/* Light Protective Glass Overlay */}
+      {/* Protective Translucent Overlay */}
       <div
         className={`absolute inset-0 pointer-events-none z-10 transition-colors ${
           subscriptionRequired
-            ? "bg-slate-900/35 backdrop-blur-[1px] group-hover:bg-slate-900/25"
-            : "bg-slate-900/15 group-hover:bg-slate-900/5"
+            ? "bg-[#1E1B4B]/40 backdrop-blur-[1px] group-hover:bg-[#1E1B4B]/30"
+            : "bg-[#1E1B4B]/20 group-hover:bg-[#1E1B4B]/10"
         }`}
       />
 
       {/* Top Activity Badge & Language Switcher */}
-      <div className="relative z-20 p-5 flex flex-wrap items-center justify-between gap-2">
-        <div className="px-3.5 py-1.5 rounded-full bg-slate-900/75 backdrop-blur-md border border-white/20 text-white text-xs font-bold flex items-center gap-2 shadow-sm">
-          <Gamepad2 className="w-3.5 h-3.5 text-indigo-400" />
-          <span>{activityTitle || "Active Activity"}</span>
+      <div className="relative z-20 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2">
+        <div className="px-3.5 py-1.5 rounded-full bg-light-on-surface/80 backdrop-blur-md border border-white/25 text-white text-xs font-extrabold flex items-center gap-2 shadow-sm">
+          <Gamepad2 className="w-4 h-4 text-sunny-yellow" />
+          <span>{activityTitle || "Featured Game Quest"}</span>
         </div>
+
         <div className="flex items-center gap-2">
           {availableLanguages.length > 0 && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-white/25 text-white text-[11px] font-semibold shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-on-surface/80 backdrop-blur-md border border-white/25 text-white text-[11px] font-bold shadow-sm"
             >
-              <Globe className="w-3 h-3 text-sky-300" />
+              <Globe className="w-3.5 h-3.5 text-sky-300" />
               <select
                 value={activeLangCode}
                 disabled={switchingLang}
                 onChange={(e) => onLanguageSwitch(e.target.value)}
-                className="bg-transparent text-white font-semibold focus:outline-none cursor-pointer"
+                className="bg-transparent text-white font-bold focus:outline-none cursor-pointer"
                 aria-label="Select activity language"
               >
                 {availableLanguages.map((lang) => (
                   <option
                     key={lang.languageCode}
                     value={lang.languageCode}
-                    className="text-slate-900 bg-white"
+                    className="text-light-on-surface bg-white"
                   >
                     {lang.languageName}
                   </option>
@@ -96,13 +97,14 @@ export function ActivityPreviewCard({
               </select>
             </div>
           )}
+
           <span
-            className={`text-[11px] font-bold px-3 py-1 rounded-full shadow-sm ${
+            className={`text-[11px] font-extrabold px-3 py-1 rounded-full shadow-sm ${
               hasActiveSubscription
-                ? "bg-emerald-400 text-emerald-950"
+                ? "bg-mint-tint text-on-success-container"
                 : isDemoCompleted
-                ? "bg-purple-400 text-purple-950"
-                : "bg-amber-400 text-amber-950"
+                ? "bg-purple-tint text-light-on-primary-container"
+                : "bg-yellow-tint text-light-on-tertiary-container"
             }`}
           >
             {hasActiveSubscription
@@ -114,25 +116,25 @@ export function ActivityPreviewCard({
         </div>
       </div>
 
-      {/* Centered Rounded PLAY or UNLOCK Button */}
-      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center pointer-events-none">
+      {/* Centered Tactile PLAY or UNLOCK Button */}
+      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center pointer-events-none px-4">
         {subscriptionRequired ? (
           <>
-            <div className="px-7 py-3.5 sm:px-9 sm:py-4 rounded-full bg-gradient-to-b from-purple-400 via-indigo-500 to-purple-700 text-white font-black text-sm sm:text-base tracking-wider uppercase shadow-[0_10px_30px_rgba(99,102,241,0.6)] border-3 border-white/80 flex items-center gap-2.5 transform transition-transform duration-200 group-hover:scale-110">
-              <Crown className="w-5 h-5 fill-amber-300 text-amber-300" />
-              <span>UNLOCK PREMIUM</span>
+            <div className="px-8 py-4 rounded-2xl bg-light-primary text-white font-extrabold text-sm sm:text-base tracking-wide uppercase border-b-4 border-[#4C1D95] shadow-[0_12px_32px_rgba(109,40,217,0.55)] ring-4 ring-white/40 flex items-center gap-2.5 transform transition-transform duration-150 group-hover:scale-105">
+              <Crown className="w-5 h-5 fill-sunny-yellow text-sunny-yellow" />
+              <span>Unlock Full Adventure</span>
             </div>
-            <span className="mt-2 text-xs font-bold text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
+            <span className="mt-3 text-xs font-extrabold text-white px-3.5 py-1 rounded-full bg-light-on-surface/65 backdrop-blur-xs">
               Subscribe to continue Stage {currentCp}
             </span>
           </>
         ) : (
           <>
-            <div className="px-8 py-3.5 sm:px-10 sm:py-4 rounded-full bg-gradient-to-b from-amber-300 via-orange-400 to-amber-500 text-white font-black text-base sm:text-lg tracking-wider uppercase shadow-[0_10px_30px_rgba(245,158,11,0.6)] border-3 border-white/80 flex items-center gap-2.5 transform transition-transform duration-200 group-hover:scale-110 active:scale-95">
-              <Play className="w-5 h-5 sm:w-6 sm:h-6 fill-white text-white drop-shadow-sm" />
-              <span className="drop-shadow-md">PLAY</span>
+            <div className="px-9 py-4 rounded-2xl bg-sunny-yellow text-light-on-surface font-extrabold text-base sm:text-lg tracking-wide uppercase border-b-4 border-[#B45309] shadow-[0_12px_32px_rgba(245,158,11,0.55)] ring-4 ring-white/50 flex items-center gap-2.5 transform transition-transform duration-150 group-hover:scale-105 active:scale-95">
+              <Play className="w-5 h-5 sm:w-6 sm:h-6 fill-light-on-surface text-light-on-surface" />
+              <span>Play Now</span>
             </div>
-            <span className="mt-2 text-xs font-bold text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] tracking-wide">
+            <span className="mt-3 text-xs font-extrabold text-white px-3.5 py-1 rounded-full bg-light-on-surface/65 backdrop-blur-xs tracking-wide">
               Start Your Mission!
             </span>
           </>
@@ -141,10 +143,10 @@ export function ActivityPreviewCard({
 
       {/* Bottom Glance Hint */}
       <div className="relative z-20 p-4 text-center">
-        <span className="text-[11px] text-white/90 font-medium px-3 py-1 rounded-full bg-black/40 backdrop-blur-xs">
+        <span className="text-[11px] text-white/95 font-bold px-3.5 py-1.5 rounded-full bg-light-on-surface/65 backdrop-blur-xs">
           {subscriptionRequired
             ? "Demo cleared • Click to unlock all remaining stages"
-            : "Live stage glance preview • Click to enter full page"}
+            : "Live stage glance preview • Click anywhere to play full screen"}
         </span>
       </div>
     </div>

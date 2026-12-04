@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Nunito, Spline_Sans_Mono } from "next/font/google";
 import "./globals.css";
 import { DesktopGuard } from "@/components/DesktopGuard";
 
@@ -13,9 +13,22 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const nunito = Nunito({
+  variable: "--font-nunito",
+  weight: ["500", "600", "700", "800"],
+  subsets: ["latin"],
+});
+
+const splineMono = Spline_Sans_Mono({
+  variable: "--font-spline-mono",
+  weight: ["500", "600", "700"],
+  subsets: ["latin"],
+});
+
 export const metadata: Metadata = {
-  title: "Education Game | Learning Platform",
-  description: "Secure education game platform with single-device binding for desktop, tablet, and mobile",
+  title: "EduQuest Kids | Interactive Learning Platform",
+  description:
+    "Interactive game-based learning platform for school students with single-device security, multi-language activities, and instant progress tracking.",
 };
 
 export default function RootLayout({
@@ -26,9 +39,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${nunito.variable} ${splineMono.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-slate-50 text-slate-900 selection:bg-indigo-600 selection:text-white">
+      <body className="min-h-full flex flex-col bg-light-background text-light-on-background font-body selection:bg-light-primary selection:text-white">
         <DesktopGuard>{children}</DesktopGuard>
       </body>
     </html>

@@ -3,13 +3,21 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  Laptop,
+  Rocket,
   ShieldCheck,
   ArrowRight,
   Gamepad2,
-  Users,
-  Lock,
   LayoutDashboard,
+  CheckCircle2,
+  Lock,
+  Sparkles,
+  Globe,
+  Trophy,
+  Gift,
+  LifeBuoy,
+  Play,
+  Star,
+  UserPlus,
 } from "lucide-react";
 import { api, ApiUser } from "@/lib/api";
 
@@ -36,54 +44,80 @@ export default function Home() {
         : "/dashboard";
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-between">
-      {/* Navigation */}
-      <header className="border-b border-slate-200 bg-white/80 backdrop-blur-md sticky top-0 z-20">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 shadow-sm">
-              <Gamepad2 className="w-5 h-5" />
+    <div className="min-h-screen bg-light-background text-light-on-background flex flex-col font-body">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-30 border-b border-light-outline-variant bg-light-surface/90 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-18 flex items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-3 group">
+            <div className="w-10 h-10 rounded-xl bg-light-primary text-white flex items-center justify-center shadow-sm border-b-2 border-purple-hover group-hover:scale-105 transition-transform duration-150">
+              <Rocket className="w-5 h-5" />
             </div>
-            <span className="font-bold text-slate-900 text-lg tracking-tight">
-              Education Game
-            </span>
-          </div>
+            <div>
+              <span className="font-extrabold text-light-on-surface text-lg tracking-tight block leading-none">
+                EduQuest Kids
+              </span>
+              <span className="text-[11px] font-bold text-light-on-surface-variant tracking-wide">
+                Interactive Learning
+              </span>
+            </div>
+          </Link>
 
-          <div className="flex items-center gap-3">
+          <nav className="hidden md:flex items-center gap-7 text-sm font-bold text-light-on-surface-variant">
+            <a
+              href="#interactive-learning"
+              className="hover:text-light-primary transition-colors"
+            >
+              Learning Path
+            </a>
+            <a
+              href="#how-it-works"
+              className="hover:text-light-primary transition-colors"
+            >
+              How It Works
+            </a>
+            <a
+              href="#perks"
+              className="hover:text-light-primary transition-colors"
+            >
+              Rewards &amp; Safety
+            </a>
             <Link
               href="/helpdesk"
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 transition-all"
+              className="hover:text-light-primary transition-colors"
             >
               Helpdesk
             </Link>
+          </nav>
+
+          <div className="flex items-center gap-2.5 sm:gap-3">
             {user ? (
               <>
-                <span className="hidden sm:inline-block text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
-                  Hi, <strong className="text-slate-800">{user.fullName.split(" ")[0]}</strong>
+                <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-light-on-primary-container bg-purple-tint px-3.5 py-2 rounded-xl border border-light-primary/15">
+                  Hi, {user.fullName.split(" ")[0]}!
                 </span>
                 <Link
                   href={dashboardHref}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-all shadow-md shadow-indigo-600/20 flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-light-primary hover:bg-purple-hover border-b-4 border-[#4C1D95] active:translate-y-0.5 active:border-b-2 transition-all flex items-center gap-2"
                 >
-                  <LayoutDashboard className="w-3.5 h-3.5" />
+                  <LayoutDashboard className="w-4 h-4" />
                   <span>Dashboard</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-4 h-4" />
                 </Link>
               </>
             ) : (
               <>
                 <Link
                   href="/login"
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition-all border border-slate-200"
+                  className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-light-on-surface bg-light-surface hover:bg-light-surface-variant border border-light-outline-variant transition-colors"
                 >
                   Sign In
                 </Link>
                 <Link
                   href="/register"
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-all shadow-md shadow-indigo-600/20 flex items-center gap-1.5"
+                  className="px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-light-primary hover:bg-purple-hover border-b-4 border-[#4C1D95] active:translate-y-0.5 active:border-b-2 transition-all flex items-center gap-1.5"
                 >
-                  <span>Get Started</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span>Try Free Demo</span>
+                  <ArrowRight className="w-4 h-4" />
                 </Link>
               </>
             )}
@@ -91,105 +125,423 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Hero Section */}
-      <main className="max-w-5xl mx-auto px-6 py-16 text-center my-auto">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-semibold mb-6 shadow-sm">
-          <ShieldCheck className="w-4 h-4 text-indigo-600" />
-          <span>Stage 1 Security & Architecture Active</span>
-        </div>
+      <main className="flex-1">
+        {/* Hero Section */}
+        <section className="relative overflow-hidden py-12 sm:py-16 lg:py-20">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Hero Copy */}
+            <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-yellow-tint border border-sunny-yellow/35 text-light-on-tertiary-container text-xs font-extrabold shadow-xs">
+                <Sparkles className="w-4 h-4 text-sunny-yellow" />
+                <span>Playful Learning Platform for Classes 1–10</span>
+              </div>
 
-        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight mb-6 leading-tight">
-          Next-Generation{" "}
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700">
-            Education Game Platform
-          </span>{" "}
-          with Single-Device Lock
-        </h1>
+              <h1 className="text-4xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-light-on-surface tracking-tight leading-[1.12]">
+                Play, Learn, and{" "}
+                <span className="text-light-primary relative inline-block">
+                  Level Up
+                  <span className="absolute -bottom-1 left-0 right-0 h-2 bg-yellow-tint -z-10 rounded-full" />
+                </span>{" "}
+                Every Day!
+              </h1>
 
-        <p className="text-slate-600 text-base max-w-2xl mx-auto mb-10 leading-relaxed">
-          High-performance interactive learning platform designed for school students across desktop,
-          laptop, tablet, and mobile browsers. Enforces atomic device binding, credential-sharing prevention, and instant Admin
-          governance.
-        </p>
+              <p className="text-base sm:text-lg text-light-on-surface-variant font-semibold max-w-xl mx-auto lg:mx-0 leading-relaxed">
+                Interactive game-based lessons crafted for school students across Math, Words, and Logic. Start with a free demo stage, learn in your preferred language, and track every milestone safely on your own device.
+              </p>
 
-        {/* CTA Buttons */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
-          {user ? (
-            <Link
-              href={dashboardHref}
-              className="w-full sm:w-auto px-7 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition-all shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              <span>
-                Go to{" "}
-                {user.role === "ADMIN"
-                  ? "Admin Panel"
-                  : user.role === "SALES"
-                    ? "Sales Partner Portal"
-                    : "Student Dashboard"}
+              {/* Primary Hero CTAs */}
+              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-1">
+                {user ? (
+                  <Link
+                    href={dashboardHref}
+                    className="w-full sm:w-auto px-7 py-4 bg-light-primary hover:bg-purple-hover text-white font-extrabold rounded-2xl text-sm sm:text-base border-b-4 border-[#4C1D95] active:translate-y-0.5 active:border-b-2 transition-all flex items-center justify-center gap-2.5 shadow-lg shadow-light-primary/20"
+                  >
+                    <LayoutDashboard className="w-5 h-5" />
+                    <span>
+                      Open{" "}
+                      {user.role === "ADMIN"
+                        ? "Admin Console"
+                        : user.role === "SALES"
+                          ? "Sales Portal"
+                          : "Student Dashboard"}
+                    </span>
+                    <ArrowRight className="w-5 h-5" />
+                  </Link>
+                ) : (
+                  <>
+                    <Link
+                      href="/register"
+                      className="w-full sm:w-auto px-7 py-4 bg-light-primary hover:bg-purple-hover text-white font-extrabold rounded-2xl text-sm sm:text-base border-b-4 border-[#4C1D95] active:translate-y-0.5 active:border-b-2 transition-all flex items-center justify-center gap-2.5 shadow-lg shadow-light-primary/20"
+                    >
+                      <Play className="w-5 h-5 fill-current" />
+                      <span>Start Free Demo Game</span>
+                    </Link>
+                    <Link
+                      href="/login"
+                      className="w-full sm:w-auto px-6 py-4 bg-light-surface hover:bg-light-surface-variant text-light-on-surface font-extrabold rounded-2xl text-sm sm:text-base border border-light-outline-variant border-b-4 border-b-light-outline active:translate-y-0.5 active:border-b-2 transition-all flex items-center justify-center gap-2"
+                    >
+                      <Lock className="w-4 h-4 text-light-primary" />
+                      <span>Sign In to Play</span>
+                    </Link>
+                  </>
+                )}
+              </div>
+
+              {/* Trust Badges */}
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 sm:gap-6 pt-2 text-xs font-bold text-light-on-surface-variant">
+                <div className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-success" />
+                  <span>Free Demo Included</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-light-secondary" />
+                  <span>Single-Device Safe</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Globe className="w-4 h-4 text-coral-orange" />
+                  <span>Multi-Language Games</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Hero Illustration Frame */}
+            <div className="lg:col-span-6">
+              <div className="relative bg-light-surface border border-light-outline-variant rounded-3xl p-3 sm:p-4 shadow-xl shadow-light-primary/10">
+                <div className="rounded-2xl overflow-hidden bg-purple-tint/40">
+                  <img
+                    src="/stitch/landing-hero.png"
+                    alt="Kids learning and playing interactive educational games together"
+                    className="w-full h-auto object-cover block"
+                  />
+                </div>
+
+                {/* Floating cheerful badge */}
+                <div className="mt-3 sm:mt-0 sm:absolute sm:-bottom-5 sm:left-6 bg-light-surface border border-light-outline-variant rounded-2xl px-4 py-2.5 shadow-lg flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-mint-tint text-success flex items-center justify-center shrink-0">
+                    <Star className="w-5 h-5 fill-current" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-extrabold text-light-on-surface">
+                      Checkpoint Progress Sync
+                    </div>
+                    <div className="text-[11px] font-semibold text-light-on-surface-variant">
+                      Instant saving after every stage!
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Interactive Learning Path Showcase */}
+        <section
+          id="interactive-learning"
+          className="bg-light-surface border-y border-light-outline-variant py-16 sm:py-20"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6">
+            <div className="text-center max-w-2xl mx-auto mb-12">
+              <span className="inline-block px-3.5 py-1 rounded-full bg-purple-tint text-light-on-primary-container text-xs font-extrabold mb-3">
+                Made for Curious Minds
               </span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          ) : (
-            <>
-              <Link
-                href="/register"
-                className="w-full sm:w-auto px-6 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition-all shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2"
-              >
-                <span>Student Registration</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                href="/login"
-                className="w-full sm:w-auto px-6 py-3.5 bg-white hover:bg-slate-50 text-slate-800 font-semibold rounded-xl text-sm transition-all border border-slate-300 shadow-sm flex items-center justify-center gap-2"
-              >
-                <Lock className="w-4 h-4 text-indigo-600" />
-                <span>Sign In to Platform</span>
-              </Link>
-            </>
-          )}
-        </div>
-
-        {/* Feature Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
-          <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm">
-            <div className="p-3 w-fit rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 mb-4 shadow-sm">
-              <Laptop className="w-6 h-6" />
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-light-on-surface tracking-tight">
+                Step-by-Step Interactive Quests
+              </h2>
+              <p className="text-sm sm:text-base text-light-on-surface-variant font-semibold mt-2.5">
+                Students explore activities stage by stage, earn completion badges, and unlock the next challenge right inside a kid-safe learning portal.
+              </p>
             </div>
-            <h3 className="font-semibold text-slate-900 text-base mb-2">Desktop, Tablet &amp; Mobile</h3>
-            <p className="text-slate-600 text-xs leading-relaxed">
-              Accessible across all devices. Students can seamlessly learn on their authorized laptop,
-              tablet, or smartphone browser with responsive touch support.
-            </p>
-          </div>
 
-          <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm">
-            <div className="p-3 w-fit rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 mb-4 shadow-sm">
-              <ShieldCheck className="w-6 h-6" />
-            </div>
-            <h3 className="font-semibold text-slate-900 text-base mb-2">Single-Device Lock</h3>
-            <p className="text-slate-600 text-xs leading-relaxed">
-              Enforced directly inside MySQL 8 via virtual generated columns and WebCrypto non-extractable
-              keys. Prevents concurrent account sharing.
-            </p>
-          </div>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              {/* Left: Learning Path Card Preview */}
+              <div className="lg:col-span-6 bg-light-background border border-light-outline-variant rounded-3xl p-6 sm:p-7 shadow-sm space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-purple-tint text-light-primary flex items-center justify-center">
+                      <Gamepad2 className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-extrabold text-light-on-surface">
+                        Your Learning Path
+                      </h3>
+                      <p className="text-xs font-semibold text-light-on-surface-variant">
+                        Class 1 • Interactive Checkpoints
+                      </p>
+                    </div>
+                  </div>
+                  <span className="px-3 py-1 rounded-full bg-sky-tint text-light-on-secondary-container text-xs font-extrabold font-mono">
+                    1 / 3 Done
+                  </span>
+                </div>
 
-          <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm">
-            <div className="p-3 w-fit rounded-xl bg-purple-50 border border-purple-100 text-purple-600 mb-4 shadow-sm">
-              <Users className="w-6 h-6" />
+                {/* Stage 1 Completed */}
+                <div className="p-4 rounded-2xl bg-mint-tint/45 border border-success/25 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-extrabold text-light-on-surface">
+                        Stage 1 • Alphabet &amp; Words
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-sky-tint text-light-on-secondary-container text-[10px] font-extrabold uppercase">
+                        Demo
+                      </span>
+                    </div>
+                    <p className="text-xs font-semibold text-light-on-surface-variant mt-0.5">
+                      Great job! You completed the starter quest.
+                    </p>
+                  </div>
+                  <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-success text-white text-[11px] font-extrabold">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Completed
+                  </span>
+                </div>
+
+                {/* Stage 2 Active */}
+                <div className="p-4 rounded-2xl bg-light-surface border-2 border-light-primary shadow-sm flex items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-extrabold text-light-on-surface">
+                        Stage 2 • Math &amp; Calculation
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-yellow-tint text-light-on-tertiary-container text-[10px] font-extrabold uppercase">
+                        Active
+                      </span>
+                    </div>
+                    <p className="text-xs font-semibold text-light-on-surface-variant mt-0.5">
+                      Ready to play! Finish this stage to unlock the next.
+                    </p>
+                  </div>
+                  <span className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-light-primary text-white text-[11px] font-extrabold">
+                    <Play className="w-3 h-3 fill-current" />
+                    Play Now
+                  </span>
+                </div>
+
+                {/* Stage 3 Locked */}
+                <div className="p-4 rounded-2xl bg-light-surface/70 border border-light-outline-variant flex items-center justify-between gap-3 opacity-75">
+                  <div>
+                    <span className="text-sm font-extrabold text-light-on-surface">
+                      Stage 3 • Shapes &amp; Logic Quest
+                    </span>
+                    <p className="text-xs font-semibold text-light-on-surface-variant mt-0.5">
+                      Unlocks automatically after Stage 2!
+                    </p>
+                  </div>
+                  <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-surface-variant text-light-on-surface-variant text-[11px] font-bold">
+                    <Lock className="w-3 h-3" />
+                    Locked
+                  </span>
+                </div>
+              </div>
+
+              {/* Right: Feature List */}
+              <div className="lg:col-span-6 space-y-4">
+                <div className="p-5 sm:p-6 rounded-2xl bg-light-background border border-light-outline-variant flex items-start gap-4 hover:border-light-primary/40 transition-colors">
+                  <div className="w-12 h-12 rounded-2xl bg-sky-tint text-light-secondary flex items-center justify-center shrink-0">
+                    <Globe className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-extrabold text-light-on-surface">
+                      Learn in Your Preferred Language
+                    </h3>
+                    <p className="text-sm font-semibold text-light-on-surface-variant mt-1 leading-relaxed">
+                      Switch between English and supported regional activity languages right from your dashboard without losing your current stage progress.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="p-5 sm:p-6 rounded-2xl bg-light-background border border-light-outline-variant flex items-start gap-4 hover:border-light-primary/40 transition-colors">
+                  <div className="w-12 h-12 rounded-2xl bg-purple-tint text-light-primary flex items-center justify-center shrink-0">
+                    <ShieldCheck className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-extrabold text-light-on-surface">
+                      Safe Single-Device Binding
+                    </h3>
+                    <p className="text-sm font-semibold text-light-on-surface-variant mt-1 leading-relaxed">
+                      Each student account locks securely to their primary study computer or tablet so progress stays dedicated and accounts cannot be shared.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="p-5 sm:p-6 rounded-2xl bg-light-background border border-light-outline-variant flex items-start gap-4 hover:border-light-primary/40 transition-colors">
+                  <div className="w-12 h-12 rounded-2xl bg-yellow-tint text-light-on-tertiary-container flex items-center justify-center shrink-0">
+                    <Trophy className="w-6 h-6 text-sunny-yellow" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-extrabold text-light-on-surface">
+                      Seamless Checkpoint Progression
+                    </h3>
+                    <p className="text-sm font-semibold text-light-on-surface-variant mt-1 leading-relaxed">
+                      Start with free demo checkpoints, see live stage status updates immediately, and unlock the full class curriculum in one click.
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
-            <h3 className="font-semibold text-slate-900 text-base mb-2">Admin Governance</h3>
-            <p className="text-slate-600 text-xs leading-relaxed">
-              Admins can log in from any device, view registered students with active device binding
-              data, manage classes and dropdown order, reset device locks, and override passwords.
-            </p>
           </div>
-        </div>
+        </section>
+
+        {/* How It Works */}
+        <section id="how-it-works" className="py-16 sm:py-20 bg-light-background">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6">
+            <div className="text-center max-w-2xl mx-auto mb-12">
+              <span className="inline-block px-3.5 py-1 rounded-full bg-sky-tint text-light-on-secondary-container text-xs font-extrabold mb-3">
+                Quick Setup
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-light-on-surface tracking-tight">
+                How It Works in 3 Easy Steps
+              </h2>
+              <p className="text-sm sm:text-base text-light-on-surface-variant font-semibold mt-2">
+                Get up and playing in less than two minutes.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="p-6 sm:p-7 rounded-3xl bg-light-surface border border-light-outline-variant shadow-xs space-y-4">
+                <div className="w-12 h-12 rounded-2xl bg-sky-tint text-light-secondary font-mono text-lg font-extrabold flex items-center justify-center">
+                  01
+                </div>
+                <h3 className="text-lg font-extrabold text-light-on-surface">
+                  Create Your Student Account
+                </h3>
+                <p className="text-sm font-semibold text-light-on-surface-variant leading-relaxed">
+                  Pick your class, school, and default activity language, then verify your email with a quick 6-digit OTP to bind your study device.
+                </p>
+              </div>
+
+              <div className="p-6 sm:p-7 rounded-3xl bg-light-surface border border-light-outline-variant shadow-xs space-y-4">
+                <div className="w-12 h-12 rounded-2xl bg-purple-tint text-light-primary font-mono text-lg font-extrabold flex items-center justify-center">
+                  02
+                </div>
+                <h3 className="text-lg font-extrabold text-light-on-surface">
+                  Play the Free Demo Stages
+                </h3>
+                <p className="text-sm font-semibold text-light-on-surface-variant leading-relaxed">
+                  Jump straight into the interactive demo checkpoints from your Student Dashboard and experience real-time progress tracking.
+                </p>
+              </div>
+
+              <div className="p-6 sm:p-7 rounded-3xl bg-light-surface border border-light-outline-variant shadow-xs space-y-4">
+                <div className="w-12 h-12 rounded-2xl bg-mint-tint text-success font-mono text-lg font-extrabold flex items-center justify-center">
+                  03
+                </div>
+                <h3 className="text-lg font-extrabold text-light-on-surface">
+                  Unlock Full Class Adventures
+                </h3>
+                <p className="text-sm font-semibold text-light-on-surface-variant leading-relaxed">
+                  Subscribe anytime with Razorpay checkout, apply coupon or referral discounts, and unlock every remaining stage for your class.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Perks & Support Cards */}
+        <section
+          id="perks"
+          className="py-16 sm:py-20 bg-light-surface border-t border-light-outline-variant"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+            <div className="p-7 sm:p-8 rounded-3xl bg-gradient-to-br from-purple-tint/70 via-light-surface to-sky-tint/50 border border-light-outline-variant flex flex-col justify-between gap-6">
+              <div className="space-y-3">
+                <div className="w-12 h-12 rounded-2xl bg-light-primary text-white flex items-center justify-center shadow-sm">
+                  <Gift className="w-6 h-6" />
+                </div>
+                <h3 className="text-2xl font-extrabold text-light-on-surface">
+                  Refer Friends &amp; Earn Rewards
+                </h3>
+                <p className="text-sm font-semibold text-light-on-surface-variant leading-relaxed">
+                  Share your personal referral link with classmates! When friends sign up and unlock their class plan, both of you unlock special perks and bonus discounts.
+                </p>
+              </div>
+              <div>
+                <Link
+                  href={user ? dashboardHref : "/register"}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-light-primary hover:bg-purple-hover text-white text-sm font-extrabold border-b-4 border-[#4C1D95] transition-all"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  <span>{user ? "View My Referral Link" : "Join & Get Referral Code"}</span>
+                </Link>
+              </div>
+            </div>
+
+            <div className="p-7 sm:p-8 rounded-3xl bg-gradient-to-br from-mint-tint/65 via-light-surface to-yellow-tint/50 border border-light-outline-variant flex flex-col justify-between gap-6">
+              <div className="space-y-3">
+                <div className="w-12 h-12 rounded-2xl bg-success text-white flex items-center justify-center shadow-sm">
+                  <LifeBuoy className="w-6 h-6" />
+                </div>
+                <h3 className="text-2xl font-extrabold text-light-on-surface">
+                  Friendly Helpdesk Always Ready
+                </h3>
+                <p className="text-sm font-semibold text-light-on-surface-variant leading-relaxed">
+                  Got a new laptop, forgot your password, or stuck on a tricky game issue? Submit a quick ticket or track live status with our admin support team—even without logging in.
+                </p>
+              </div>
+              <div>
+                <Link
+                  href="/helpdesk"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-light-surface hover:bg-light-surface-variant text-light-on-surface text-sm font-extrabold border border-light-outline-variant border-b-4 border-b-light-outline transition-all"
+                >
+                  <LifeBuoy className="w-4 h-4 text-success" />
+                  <span>Visit Support Helpdesk</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Final Purple Banner */}
+        <section className="py-14 sm:py-16 px-4 sm:px-6 bg-light-background">
+          <div className="max-w-5xl mx-auto rounded-3xl bg-light-primary text-white p-8 sm:p-12 text-center relative overflow-hidden shadow-xl shadow-light-primary/20">
+            <div className="relative z-10 max-w-2xl mx-auto space-y-5">
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+                Ready to Start Learning?
+              </h2>
+              <p className="text-sm sm:text-base text-purple-tint font-semibold">
+                Create your free student profile today, try Stage 1 right away, and watch every checkpoint turn green!
+              </p>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                <Link
+                  href={user ? dashboardHref : "/register"}
+                  className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-sunny-yellow hover:bg-[#D97706] text-[#1E1B4B] font-extrabold text-sm sm:text-base border-b-4 border-[#B45309] active:translate-y-0.5 transition-all inline-flex items-center justify-center gap-2"
+                >
+                  <span>{user ? "Go to My Dashboard" : "Create Free Account"}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                {!user && (
+                  <Link
+                    href="/login"
+                    className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-extrabold text-sm sm:text-base border border-white/25 transition-all"
+                  >
+                    Sign In
+                  </Link>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-500 bg-white">
-        <p>Education Game Platform &copy; 2026. Built with Clean Architecture &amp; Next.js.</p>
+      <footer className="border-t border-light-outline-variant bg-light-surface py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-bold text-light-on-surface-variant">
+          <div className="flex items-center gap-2">
+            <Rocket className="w-4 h-4 text-light-primary" />
+            <span className="text-light-on-surface font-extrabold">EduQuest Kids</span>
+            <span>&copy; 2026</span>
+          </div>
+          <div className="flex items-center gap-5">
+            <Link href="/login" className="hover:text-light-primary transition-colors">
+              Student Login
+            </Link>
+            <Link href="/register" className="hover:text-light-primary transition-colors">
+              Register
+            </Link>
+            <Link href="/helpdesk" className="hover:text-light-primary transition-colors">
+              Helpdesk
+            </Link>
+          </div>
+        </div>
       </footer>
     </div>
   );

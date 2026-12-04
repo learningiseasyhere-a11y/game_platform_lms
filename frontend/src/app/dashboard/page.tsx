@@ -56,10 +56,10 @@ export default function StudentDashboardPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-900/10 backdrop-blur-md text-slate-700">
-        <div className="flex items-center gap-3 bg-white/90 px-6 py-4 rounded-2xl shadow-xl border border-white/60">
-          <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm font-semibold">Loading Education Game Portal...</span>
+      <div className="min-h-screen flex items-center justify-center bg-light-background text-light-on-surface font-body">
+        <div className="flex items-center gap-3 bg-light-surface px-6 py-4 rounded-2xl shadow-xl border border-light-outline-variant">
+          <div className="w-5 h-5 border-2 border-light-primary border-t-transparent rounded-full animate-spin" />
+          <span className="text-sm font-extrabold">Loading EduQuest Kids Portal...</span>
         </div>
       </div>
     );
@@ -73,8 +73,8 @@ export default function StudentDashboardPage() {
     [];
 
   return (
-    <div className="min-h-screen bg-[url('/dashboard-campus-bg.jpg')] bg-cover bg-center bg-fixed text-slate-900 pb-20 relative">
-      <div className="fixed inset-0 bg-slate-900/15 backdrop-blur-[1.5px] pointer-events-none -z-10" />
+    <div className="min-h-screen bg-[url('/dashboard-campus-bg.jpg')] bg-cover bg-center bg-fixed text-light-on-background pb-20 relative font-body">
+      <div className="fixed inset-0 bg-light-background/35 backdrop-blur-[1.5px] pointer-events-none -z-10" />
 
       <StudentHeader
         fullName={user?.fullName}
@@ -84,21 +84,21 @@ export default function StudentDashboardPage() {
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {toastMessage && (
-          <div className="mb-6 p-4 rounded-2xl bg-emerald-500/95 backdrop-blur-md border border-emerald-400 text-white text-xs font-bold flex items-center justify-between shadow-xl animate-bounce">
+          <div className="mb-6 p-4 rounded-2xl bg-success text-white text-xs sm:text-sm font-extrabold flex items-center justify-between shadow-lg border border-mint-green">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-white" />
+              <CheckCircle2 className="w-4 h-4 text-white shrink-0" />
               <span>{toastMessage}</span>
             </div>
             <button
               onClick={() => setToastMessage(null)}
-              className="text-emerald-100 hover:text-white"
+              className="text-mint-tint hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
         )}
 
-        <div className="rounded-[32px] sm:rounded-[38px] bg-white/85 backdrop-blur-2xl border border-white/80 shadow-[0_20px_60px_-15px_rgba(15,23,42,0.3)] p-5 sm:p-7 md:p-8 space-y-7">
+        <div className="rounded-[32px] sm:rounded-[38px] bg-light-background/90 backdrop-blur-xl border border-white shadow-[0_20px_60px_-15px_rgba(30,27,75,0.18)] p-5 sm:p-7 md:p-8 space-y-6">
           <StudentProfileSummaryCard
             user={user}
             displayClass={displayClass}
@@ -118,10 +118,12 @@ export default function StudentDashboardPage() {
           />
 
           {loadingJourney ? (
-            <div className="bg-white/90 backdrop-blur-xl border border-white/80 rounded-3xl p-12 text-center text-slate-400">
-              <div className="flex items-center justify-center gap-2">
-                <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-                <span className="text-xs font-semibold">Loading your learning checkpoints...</span>
+            <div className="bg-light-surface border border-light-outline-variant rounded-3xl p-12 text-center text-light-on-surface-variant">
+              <div className="flex items-center justify-center gap-2.5">
+                <div className="w-4 h-4 border-2 border-light-primary border-t-transparent rounded-full animate-spin" />
+                <span className="text-xs sm:text-sm font-extrabold">
+                  Loading your learning checkpoints...
+                </span>
               </div>
             </div>
           ) : journeyData?.hasPackage ? (
@@ -156,7 +158,7 @@ export default function StudentDashboardPage() {
               />
             </div>
           ) : (
-            <div className="bg-white/90 backdrop-blur-xl border border-white/80 rounded-3xl p-8 text-center text-slate-500 text-xs">
+            <div className="bg-light-surface border border-light-outline-variant rounded-3xl p-8 text-center text-light-on-surface-variant text-xs sm:text-sm font-bold">
               {journeyData?.message ||
                 "No game package uploaded for your class yet. Please contact your school administrator."}
             </div>
