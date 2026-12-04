@@ -1,5 +1,5 @@
 import { eq, and, desc, asc, inArray } from "drizzle-orm";
-import { db } from "../../../core/database/connection";
+import { db, pool } from "../../../core/database/connection";
 import {
   class_activities,
   student_journey_progress,
@@ -39,6 +39,35 @@ export function serializeCheckpointNames(names?: string[] | null): string | null
   return JSON.stringify(cleaned);
 }
 
+let checkpointColumnCheckPromise: Promise<void> | null = null;
+
+/**
+ * Self-heals `activity_language_links.checkpoint_names` if code is deployed
+ * before running `npm run db:migrate`.
+ */
+async function ensureCheckpointNamesColumn(): Promise<void> {
+  if (!checkpointColumnCheckPromise) {
+    checkpointColumnCheckPromise = (async () => {
+      try {
+        const [rows] = await pool.query<any[]>(
+          "SHOW COLUMNS FROM `activity_language_links` LIKE 'checkpoint_names'"
+        );
+        if (!Array.isArray(rows) || rows.length === 0) {
+          await pool.query(
+            "ALTER TABLE `activity_language_links` ADD COLUMN `checkpoint_names` text NULL"
+          );
+        }
+      } catch (err: any) {
+        if (err?.code !== "ER_DUP_FIELDNAME" && err?.errno !== 1060) {
+          checkpointColumnCheckPromise = null;
+          throw err;
+        }
+      }
+    })();
+  }
+  return checkpointColumnCheckPromise;
+}
+
 export class ActivitiesRepository {
   async findByClassId(classId: number): Promise<ClassActivityModel | null> {
     const [found] = await db
@@ -71,6 +100,7 @@ export class ActivitiesRepository {
     activityId: number,
     activeOnly = false
   ): Promise<ActivityLanguageLinkModel[]> {
+    await ensureCheckpointNamesColumn();
     const whereClause = activeOnly
       ? and(
           eq(activity_language_links.activity_id, activityId),
@@ -89,6 +119,7 @@ export class ActivitiesRepository {
     activityId: number,
     languages: ActivityLanguageInput[]
   ): Promise<ActivityLanguageLinkModel[]> {
+    await ensureCheckpointNamesColumn();
     const normalized = languages.map((l) => ({
       language_code: l.languageCode
         .trim()
@@ -147,6 +178,7 @@ export class ActivitiesRepository {
       isDefault?: boolean;
     }
   ): Promise<ActivityLanguageLinkModel[]> {
+    await ensureCheckpointNamesColumn();
     const code = input.languageCode
       .trim()
       .toLowerCase()
@@ -264,6 +296,7 @@ export class ActivitiesRepository {
   }
 
   async listAllWithClasses() {
+    await ensureCheckpointNamesColumn();
     const rows = await db
       .select({
         id: class_activities.id,

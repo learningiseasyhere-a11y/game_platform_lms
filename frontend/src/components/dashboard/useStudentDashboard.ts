@@ -90,20 +90,6 @@ export function useStudentDashboard() {
     loadUser();
   }, [router, loadJourney]);
 
-  // Auto-refresh journey & referral stats when returning to the browser tab
-  useEffect(() => {
-    function handleVisibilityChange() {
-      if (document.visibilityState === "visible" && !loading && !isPlayingGame) {
-        loadJourney(selectedLangCode || undefined, true);
-        api.getMyReferralStats().then((r) => {
-          if (r.success && r.data) setReferralStats(r.data);
-        });
-      }
-    }
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
-  }, [loading, isPlayingGame, selectedLangCode, loadJourney]);
-
   // Listen for postMessage events from the embedded SCORM/HTML5 game iframe
   useEffect(() => {
     let advancing = false;

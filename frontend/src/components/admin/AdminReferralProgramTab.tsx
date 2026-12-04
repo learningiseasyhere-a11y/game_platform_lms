@@ -11,7 +11,9 @@ import {
   Wallet,
   Save,
   Clock,
+  RefreshCw,
 } from "lucide-react";
+import { AdminTablePagination } from "./AdminTablePagination";
 
 interface AdminReferralProgramTabProps {
   settings: ReferralSettingsModel | null;
@@ -46,6 +48,8 @@ export function AdminReferralProgramTab({
     settings?.reward_trigger ?? "ON_SUBSCRIPTION"
   );
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
 
   // Sync local state when settings load
   React.useEffect(() => {
@@ -271,9 +275,20 @@ export function AdminReferralProgramTab({
               Live tracking of who invited whom via shareable links
             </p>
           </div>
-          <span className="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700">
-            Total Records: {ledger.length}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700">
+              Total Records: {ledger.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => onRefresh()}
+              disabled={loading}
+              className="p-2 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer disabled:opacity-50"
+              title="Refresh Referral Ledger"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-indigo-600" : ""}`} />
+            </button>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -303,7 +318,9 @@ export function AdminReferralProgramTab({
                   </td>
                 </tr>
               ) : (
-                ledger.map((row) => (
+                ledger
+                  .slice((page - 1) * limit, page * limit)
+                  .map((row) => (
                   <tr key={row.id} className="hover:bg-slate-50/70">
                     <td className="py-3.5 px-4">
                       <div className="font-bold text-slate-900">{row.referrerName}</div>
@@ -344,6 +361,17 @@ export function AdminReferralProgramTab({
             </tbody>
           </table>
         </div>
+        <AdminTablePagination
+          page={page}
+          limit={limit}
+          total={ledger.length}
+          itemLabel="referrals"
+          onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+        />
       </div>
     </div>
   );

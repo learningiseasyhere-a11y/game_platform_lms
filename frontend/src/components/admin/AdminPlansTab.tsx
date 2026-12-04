@@ -13,7 +13,9 @@ import {
   Calendar,
   Sparkles,
   X,
+  RefreshCw,
 } from "lucide-react";
+import { AdminTablePagination } from "./AdminTablePagination";
 
 interface AdminPlansTabProps {
   plansList: AdminPlanItem[];
@@ -33,6 +35,8 @@ export function AdminPlansTab({
   const [showModal, setShowModal] = useState(false);
   const [editingPlan, setEditingPlan] = useState<AdminPlanItem | null>(null);
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
 
   const [classId, setClassId] = useState<string>("GLOBAL");
   const [title, setTitle] = useState("");
@@ -151,13 +155,24 @@ export function AdminPlansTab({
           </p>
         </div>
 
-        <button
-          onClick={openCreateModal}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Class Subscription Plan</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onRefresh()}
+            disabled={loading}
+            className="p-2 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+            title="Refresh Plans List"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-indigo-600" : ""}`} />
+          </button>
+          <button
+            onClick={openCreateModal}
+            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Class Subscription Plan</span>
+          </button>
+        </div>
       </div>
 
       <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
@@ -187,7 +202,9 @@ export function AdminPlansTab({
                   </td>
                 </tr>
               ) : (
-                plansList.map((plan) => (
+                plansList
+                  .slice((page - 1) * limit, page * limit)
+                  .map((plan) => (
                   <tr key={plan.id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="py-4 px-4">
                       <span
@@ -270,6 +287,17 @@ export function AdminPlansTab({
             </tbody>
           </table>
         </div>
+        <AdminTablePagination
+          page={page}
+          limit={limit}
+          total={plansList.length}
+          itemLabel="plans"
+          onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+        />
       </div>
 
       {/* Create / Edit Plan Modal */}

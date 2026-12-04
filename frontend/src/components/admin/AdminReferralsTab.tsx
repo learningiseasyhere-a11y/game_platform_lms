@@ -15,7 +15,9 @@ import {
   Tag,
   X,
   Sparkles,
+  RefreshCw,
 } from "lucide-react";
+import { AdminTablePagination } from "./AdminTablePagination";
 
 interface AdminReferralsTabProps {
   codesList: AdminPromoCodeItem[];
@@ -34,6 +36,8 @@ export function AdminReferralsTab({
   const [editingCode, setEditingCode] = useState<AdminPromoCodeItem | null>(null);
   const [saving, setSaving] = useState(false);
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
 
   const [code, setCode] = useState("");
   const [label, setLabel] = useState("");
@@ -158,13 +162,24 @@ export function AdminReferralsTab({
           </p>
         </div>
 
-        <button
-          onClick={openCreateModal}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Generate Coupon Code</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onRefresh()}
+            disabled={loading}
+            className="p-2 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+            title="Refresh Coupon Codes"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-indigo-600" : ""}`} />
+          </button>
+          <button
+            onClick={openCreateModal}
+            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Generate Coupon Code</span>
+          </button>
+        </div>
       </div>
 
       <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
@@ -195,7 +210,9 @@ export function AdminReferralsTab({
                   </td>
                 </tr>
               ) : (
-                codesList.map((item) => (
+                codesList
+                  .slice((page - 1) * limit, page * limit)
+                  .map((item) => (
                   <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="py-4 px-4">
                       <div className="flex items-center gap-2">
@@ -296,6 +313,17 @@ export function AdminReferralsTab({
             </tbody>
           </table>
         </div>
+        <AdminTablePagination
+          page={page}
+          limit={limit}
+          total={codesList.length}
+          itemLabel="coupon codes"
+          onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+        />
       </div>
 
       {/* Generate / Edit Referral Code Modal */}

@@ -21,6 +21,7 @@ import {
   X,
   RefreshCw,
 } from "lucide-react";
+import { AdminTablePagination } from "./AdminTablePagination";
 
 interface AdminHelpdeskTabProps {
   tickets: SupportTicketItem[];
@@ -45,6 +46,8 @@ export function AdminHelpdeskTab({
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [userTypeFilter, setUserTypeFilter] = useState<"all" | "registered" | "guest">("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
 
   // Resolve / Reply Modal
   const [selectedTicket, setSelectedTicket] = useState<SupportTicketItem | null>(null);
@@ -242,7 +245,9 @@ export function AdminHelpdeskTab({
                   </td>
                 </tr>
               ) : (
-                tickets.map((t) => (
+                tickets
+                  .slice((page - 1) * limit, page * limit)
+                  .map((t) => (
                   <tr
                     key={t.id}
                     className={`transition-colors ${
@@ -349,6 +354,17 @@ export function AdminHelpdeskTab({
             </tbody>
           </table>
         </div>
+        <AdminTablePagination
+          page={page}
+          limit={limit}
+          total={tickets.length}
+          itemLabel="tickets"
+          onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+        />
       </div>
 
       {/* Resolve / Reply Modal */}

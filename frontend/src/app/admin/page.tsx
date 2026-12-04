@@ -30,6 +30,7 @@ import { AdminHelpdeskTab } from "@/components/admin/AdminHelpdeskTab";
 import { AdminPaymentsTab } from "@/components/admin/AdminPaymentsTab";
 import { AdminSalesTab } from "@/components/admin/AdminSalesTab";
 import { AdminActivityLinksModal } from "@/components/admin/AdminActivityLinksModal";
+import { AdminTablePagination } from "@/components/admin/AdminTablePagination";
 import {
   Gamepad2,
   Search,
@@ -164,6 +165,9 @@ export default function AdminDashboardPage() {
   // --- Languages state & CRUD modal ---
   const [languagesList, setLanguagesList] = useState<LanguageItem[]>([]);
   const [loadingLanguages, setLoadingLanguages] = useState(false);
+  const [langPage, setLangPage] = useState(1);
+  const [langLimit, setLangLimit] = useState(10);
+  const [salesRefreshKey, setSalesRefreshKey] = useState(0);
   const [showLanguageModal, setShowLanguageModal] = useState(false);
   const [editingLanguage, setEditingLanguage] = useState<LanguageItem | null>(null);
   const [langNameInput, setLangNameInput] = useState("");
@@ -398,25 +402,18 @@ export default function AdminDashboardPage() {
         fetchHelpdesk(lastHelpdeskFiltersRef.current);
         break;
       case "sales":
-        // AdminSalesTab remounts and loads fresh data on tab selection
+        setSalesRefreshKey((k) => k + 1);
         break;
     }
   };
 
-  useEffect(() => {
-    if (!hasInitializedAdminRef.current) return;
-    refreshTabRef.current(activeTab);
-  }, [activeTab]);
-
-  useEffect(() => {
-    function handleVisibilityChange() {
-      if (document.visibilityState === "visible" && hasInitializedAdminRef.current) {
-        refreshTabRef.current(activeTab);
-      }
+  function handleSelectTab(tab: typeof activeTab) {
+    setActiveTab(tab);
+    setIsMobileSidebarOpen(false);
+    if (hasInitializedAdminRef.current) {
+      refreshTabRef.current(tab);
     }
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
-  }, [activeTab]);
+  }
 
   useEffect(() => {
     function handleClickOutside() {
@@ -1082,6 +1079,12 @@ export default function AdminDashboardPage() {
     classPage * classLimit
   );
 
+  // --- Languages Paginated Slicing ---
+  const paginatedLanguages = languagesList.slice(
+    (langPage - 1) * langLimit,
+    langPage * langLimit
+  );
+
   // --- Activities Paginated Slicing ---
   const activityTotalPages = Math.max(1, Math.ceil(activitiesList.length / activityLimit));
   const paginatedActivities = activitiesList.slice(
@@ -1162,10 +1165,7 @@ export default function AdminDashboardPage() {
               </p>
               <nav className="space-y-1">
                 <button
-                  onClick={() => {
-                    setActiveTab("students");
-                    setIsMobileSidebarOpen(false);
-                  }}
+                  onClick={() => handleSelectTab("students")}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                     activeTab === "students"
                       ? "bg-indigo-50 text-indigo-700 border border-indigo-100 shadow-xs"
@@ -1188,10 +1188,7 @@ export default function AdminDashboardPage() {
                 </button>
 
                 <button
-                  onClick={() => {
-                    setActiveTab("classes");
-                    setIsMobileSidebarOpen(false);
-                  }}
+                  onClick={() => handleSelectTab("classes")}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                     activeTab === "classes"
                       ? "bg-indigo-50 text-indigo-700 border border-indigo-100 shadow-xs"
@@ -1215,10 +1212,7 @@ export default function AdminDashboardPage() {
 
                 {/* TAB: LANGUAGES & DROPDOWN ORDER */}
                 <button
-                  onClick={() => {
-                    setActiveTab("languages");
-                    setIsMobileSidebarOpen(false);
-                  }}
+                  onClick={() => handleSelectTab("languages")}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                     activeTab === "languages"
                       ? "bg-indigo-50 text-indigo-700 border border-indigo-100 shadow-xs"
@@ -1242,10 +1236,7 @@ export default function AdminDashboardPage() {
 
                 {/* TAB 3: GAME ACTIVITIES (STAGE 2) */}
                 <button
-                  onClick={() => {
-                    setActiveTab("activities");
-                    setIsMobileSidebarOpen(false);
-                  }}
+                  onClick={() => handleSelectTab("activities")}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                     activeTab === "activities"
                       ? "bg-indigo-50 text-indigo-700 border border-indigo-100 shadow-xs"
@@ -1275,10 +1266,7 @@ export default function AdminDashboardPage() {
               </p>
               <nav className="space-y-1">
                 <button
-                  onClick={() => {
-                    setActiveTab("plans");
-                    setIsMobileSidebarOpen(false);
-                  }}
+                  onClick={() => handleSelectTab("plans")}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                     activeTab === "plans"
                       ? "bg-indigo-50 text-indigo-700 border border-indigo-100 shadow-xs"
@@ -1301,10 +1289,7 @@ export default function AdminDashboardPage() {
                 </button>
 
                 <button
-                  onClick={() => {
-                    setActiveTab("payments");
-                    setIsMobileSidebarOpen(false);
-                  }}
+                  onClick={() => handleSelectTab("payments")}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                     activeTab === "payments"
                       ? "bg-indigo-50 text-indigo-700 border border-indigo-100 shadow-xs"
@@ -1327,10 +1312,7 @@ export default function AdminDashboardPage() {
                 </button>
 
                 <button
-                  onClick={() => {
-                    setActiveTab("referrals");
-                    setIsMobileSidebarOpen(false);
-                  }}
+                  onClick={() => handleSelectTab("referrals")}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                     activeTab === "referrals"
                       ? "bg-indigo-50 text-indigo-700 border border-indigo-100 shadow-xs"
@@ -1353,10 +1335,7 @@ export default function AdminDashboardPage() {
                 </button>
 
                 <button
-                  onClick={() => {
-                    setActiveTab("referralProgram");
-                    setIsMobileSidebarOpen(false);
-                  }}
+                  onClick={() => handleSelectTab("referralProgram")}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                     activeTab === "referralProgram"
                       ? "bg-indigo-50 text-indigo-700 border border-indigo-100 shadow-xs"
@@ -1379,10 +1358,7 @@ export default function AdminDashboardPage() {
                 </button>
 
                 <button
-                  onClick={() => {
-                    setActiveTab("sales");
-                    setIsMobileSidebarOpen(false);
-                  }}
+                  onClick={() => handleSelectTab("sales")}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                     activeTab === "sales"
                       ? "bg-indigo-50 text-indigo-700 border border-indigo-100 shadow-xs"
@@ -1403,10 +1379,7 @@ export default function AdminDashboardPage() {
               </p>
               <nav className="space-y-1">
                 <button
-                  onClick={() => {
-                    setActiveTab("helpdesk");
-                    setIsMobileSidebarOpen(false);
-                  }}
+                  onClick={() => handleSelectTab("helpdesk")}
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                     activeTab === "helpdesk"
                       ? "bg-indigo-50 text-indigo-700 border border-indigo-100 shadow-xs"
@@ -2136,13 +2109,23 @@ export default function AdminDashboardPage() {
                   </p>
                 </div>
 
-                <button
-                  onClick={openCreateClassModal}
-                  className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Add New Class</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={fetchClasses}
+                    disabled={loadingClasses}
+                    className="p-2 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+                    title="Refresh Classes List"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${loadingClasses ? "animate-spin text-indigo-600" : ""}`} />
+                  </button>
+                  <button
+                    onClick={openCreateClassModal}
+                    className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add New Class</span>
+                  </button>
+                </div>
               </div>
 
               <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
@@ -2325,13 +2308,23 @@ export default function AdminDashboardPage() {
                   </p>
                 </div>
 
-                <button
-                  onClick={openCreateLanguageModal}
-                  className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Add New Language</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={fetchLanguages}
+                    disabled={loadingLanguages}
+                    className="p-2 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+                    title="Refresh Languages List"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${loadingLanguages ? "animate-spin text-indigo-600" : ""}`} />
+                  </button>
+                  <button
+                    onClick={openCreateLanguageModal}
+                    className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add New Language</span>
+                  </button>
+                </div>
               </div>
 
               <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
@@ -2356,7 +2349,9 @@ export default function AdminDashboardPage() {
                           </td>
                         </tr>
                       ) : (
-                        languagesList.map((lang, idx) => (
+                        paginatedLanguages.map((lang, idx) => {
+                          const globalIdx = (langPage - 1) * langLimit + idx;
+                          return (
                           <tr key={lang.id} className="hover:bg-slate-50/80 transition-colors">
                             <td className="py-3 px-4">
                               <div className="flex items-center gap-1.5">
@@ -2365,16 +2360,16 @@ export default function AdminDashboardPage() {
                                 </span>
                                 <div className="flex flex-col">
                                   <button
-                                    onClick={() => handleMoveLanguageOrder(idx, "up")}
-                                    disabled={idx === 0}
+                                    onClick={() => handleMoveLanguageOrder(globalIdx, "up")}
+                                    disabled={globalIdx === 0}
                                     className="text-slate-400 hover:text-slate-900 disabled:opacity-20 p-0.5 cursor-pointer disabled:cursor-not-allowed"
                                     title="Move Up"
                                   >
                                     <ArrowUp className="w-3.5 h-3.5" />
                                   </button>
                                   <button
-                                    onClick={() => handleMoveLanguageOrder(idx, "down")}
-                                    disabled={idx === languagesList.length - 1}
+                                    onClick={() => handleMoveLanguageOrder(globalIdx, "down")}
+                                    disabled={globalIdx === languagesList.length - 1}
                                     className="text-slate-400 hover:text-slate-900 disabled:opacity-20 p-0.5 cursor-pointer disabled:cursor-not-allowed"
                                     title="Move Down"
                                   >
@@ -2426,11 +2421,24 @@ export default function AdminDashboardPage() {
                               </div>
                             </td>
                           </tr>
-                        ))
+                          );
+                        })
                       )}
                     </tbody>
                   </table>
                 </div>
+
+                <AdminTablePagination
+                  page={langPage}
+                  limit={langLimit}
+                  total={languagesList.length}
+                  itemLabel="languages"
+                  onPageChange={setLangPage}
+                  onLimitChange={(nextLimit) => {
+                    setLangLimit(nextLimit);
+                    setLangPage(1);
+                  }}
+                />
               </div>
             </div>
           )}
@@ -2449,6 +2457,14 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={fetchActivities}
+                    disabled={loadingActivities}
+                    className="p-2 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+                    title="Refresh Activities List"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${loadingActivities ? "animate-spin text-indigo-600" : ""}`} />
+                  </button>
                   <button
                     onClick={openCreateActivityLinksModal}
                     className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer"
@@ -2722,6 +2738,7 @@ export default function AdminDashboardPage() {
           {/* TAB 7: SALES TEAM & PAYOUTS */}
           {activeTab === "sales" && (
             <AdminSalesTab
+              key={salesRefreshKey}
               onActionMessage={setActionMessage}
               onLoadingChange={setSalesLoading}
             />

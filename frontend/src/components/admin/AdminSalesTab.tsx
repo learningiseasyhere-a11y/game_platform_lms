@@ -29,6 +29,7 @@ import {
   Ban,
   PlayCircle,
 } from "lucide-react";
+import { AdminTablePagination } from "./AdminTablePagination";
 
 interface AdminSalesTabProps {
   onActionMessage: (msg: { type: "success" | "error"; text: string } | null) => void;
@@ -51,6 +52,10 @@ export function AdminSalesTab({ onActionMessage, onLoadingChange }: AdminSalesTa
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [partnersPage, setPartnersPage] = useState(1);
+  const [partnersLimit, setPartnersLimit] = useState(10);
+  const [payoutsPage, setPayoutsPage] = useState(1);
+  const [payoutsLimit, setPayoutsLimit] = useState(10);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const shareOrigin = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
 
@@ -535,7 +540,9 @@ export function AdminSalesTab({ onActionMessage, onLoadingChange }: AdminSalesTa
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {agents.map((a) => {
+                  {agents
+                    .slice((partnersPage - 1) * partnersLimit, partnersPage * partnersLimit)
+                    .map((a) => {
                     const shareLink = a.referCode ? `${shareOrigin}/register?ref=${a.referCode}` : "";
                     return (
                       <tr key={a.id} className="hover:bg-slate-50 align-top">
@@ -726,6 +733,17 @@ export function AdminSalesTab({ onActionMessage, onLoadingChange }: AdminSalesTa
               </table>
             </div>
           )}
+          <AdminTablePagination
+            page={partnersPage}
+            limit={partnersLimit}
+            total={agents.length}
+            itemLabel="partners"
+            onPageChange={setPartnersPage}
+            onLimitChange={(nextLimit) => {
+              setPartnersLimit(nextLimit);
+              setPartnersPage(1);
+            }}
+          />
         </div>
       )}
 
@@ -755,7 +773,9 @@ export function AdminSalesTab({ onActionMessage, onLoadingChange }: AdminSalesTa
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {payoutsLedger.map((p) => (
+                  {payoutsLedger
+                    .slice((payoutsPage - 1) * payoutsLimit, payoutsPage * payoutsLimit)
+                    .map((p) => (
                     <tr key={p.id} className="hover:bg-slate-50">
                       <td className="py-3 pr-4 text-slate-700">
                         {new Date(p.paidAt).toLocaleString()}
@@ -790,6 +810,17 @@ export function AdminSalesTab({ onActionMessage, onLoadingChange }: AdminSalesTa
               </table>
             </div>
           )}
+          <AdminTablePagination
+            page={payoutsPage}
+            limit={payoutsLimit}
+            total={payoutsLedger.length}
+            itemLabel="payouts"
+            onPageChange={setPayoutsPage}
+            onLimitChange={(nextLimit) => {
+              setPayoutsLimit(nextLimit);
+              setPayoutsPage(1);
+            }}
+          />
         </div>
       )}
 

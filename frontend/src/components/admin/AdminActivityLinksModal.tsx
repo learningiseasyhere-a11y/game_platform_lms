@@ -142,7 +142,9 @@ export function AdminActivityLinksModal({
         },
       ]);
     }
-  }, [isOpen, editingActivity, classesList]);
+    // Intentionally exclude `classesList` & `languagesList` so background refreshes never wipe typed form inputs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, editingActivity?.id]);
 
   if (!isOpen) return null;
 
