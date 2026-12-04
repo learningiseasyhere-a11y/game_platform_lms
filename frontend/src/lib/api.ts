@@ -403,6 +403,11 @@ export interface CreateOrderResponse {
   baseAmount: number;
   discountAmount: number;
   finalAmount: number;
+  prefill?: {
+    name: string;
+    email: string;
+    contact: string;
+  };
   plan: {
     code: string;
     title: string;

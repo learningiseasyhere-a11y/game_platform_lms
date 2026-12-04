@@ -36,9 +36,9 @@ const envSchema = z.object({
   MAIL_FROM: z.string().default("Education Game Platform <no-reply@example.com>"),
 
   // Payment Gateway (Razorpay)
-  RAZORPAY_KEY_ID: z.string().default(""),
-  RAZORPAY_KEY_SECRET: z.string().default(""),
-  RAZORPAY_WEBHOOK_SECRET: z.string().default(""),
+  RAZORPAY_KEY_ID: z.string().default("").transform((v) => v.trim()),
+  RAZORPAY_KEY_SECRET: z.string().default("").transform((v) => v.trim()),
+  RAZORPAY_WEBHOOK_SECRET: z.string().default("").transform((v) => v.trim()),
 });
 
 const parsed = envSchema.safeParse(process.env);

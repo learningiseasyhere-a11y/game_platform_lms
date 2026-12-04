@@ -17,6 +17,14 @@ import { referralsService } from "../referrals/referrals-service";
 import { trackingService } from "../tracking/tracking-service";
 import { salesService } from "../sales/sales-service";
 
+function normalizeRazorpayContact(raw?: string | null): string {
+  const digits = (raw || "").replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.length === 10) return `+91${digits}`;
+  if (digits.length === 12 && digits.startsWith("91")) return `+${digits}`;
+  return digits.length >= 8 ? `+${digits}` : "";
+}
+
 export class PaymentsService {
   /**
    * Lists active plans tailored to the student's class.
@@ -269,9 +277,16 @@ export class PaymentsService {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          amount: finalAmount * 100,
+          amount: Math.round(finalAmount * 100),
           currency: "INR",
           receipt: `rcpt_${userId}_${Date.now()}`,
+          notes: {
+            user_id: String(userId),
+            plan_code: plan.code,
+            student_name: user?.full_name || "",
+            student_email: user?.email || "",
+            student_phone: user?.mobile_number || "",
+          },
         }),
       });
 
@@ -281,8 +296,15 @@ export class PaymentsService {
       }
 
       const rzpOrder = (await rzpRes.json()) as { id: string };
+      if (!rzpOrder?.id) {
+        throw new BadRequestError("Invalid response from Razorpay order API");
+      }
       gatewayOrderId = rzpOrder.id;
       gatewayMode = "RAZORPAY";
+    } else if (env.NODE_ENV === "production") {
+      throw new BadRequestError(
+        "Razorpay payment gateway is not configured on the server."
+      );
     }
 
     const [insertRes] = await db.insert(orders).values({
@@ -315,6 +337,11 @@ export class PaymentsService {
       discountAmount,
       walletDiscountUsed,
       finalAmount,
+      prefill: {
+        name: user?.full_name || "",
+        email: user?.email || "",
+        contact: normalizeRazorpayContact(user?.mobile_number),
+      },
       plan: {
         code: plan.code,
         title: plan.title,
@@ -347,16 +374,38 @@ export class PaymentsService {
     }
 
     if (order.status === "PAID") {
-      return { alreadyProcessed: true, orderId: order.id };
+      const [plan] = await db
+        .select()
+        .from(plans)
+        .where(eq(plans.id, order.plan_id))
+        .limit(1);
+      const [sub] = await db
+        .select()
+        .from(subscriptions)
+        .where(eq(subscriptions.order_id, order.id))
+        .limit(1);
+
+      return {
+        alreadyProcessed: true,
+        orderId: order.id,
+        planTitle: plan?.title || "Premium Plan",
+        startsAt: sub?.starts_at || new Date(),
+        expiresAt: sub?.expires_at || new Date(),
+        unlocked: true,
+      };
     }
 
-    if (order.gateway === "RAZORPAY" && env.RAZORPAY_KEY_SECRET) {
+    if (order.gateway === "RAZORPAY") {
+      if (!env.RAZORPAY_KEY_SECRET) {
+        throw new BadRequestError("Razorpay secret key is not configured on the server.");
+      }
+
       const generatedSig = crypto
         .createHmac("sha256", env.RAZORPAY_KEY_SECRET)
         .update(`${input.gatewayOrderId}|${input.gatewayPaymentId}`)
         .digest("hex");
 
-      const sigBuf = Buffer.from(input.signature || "", "utf8");
+      const sigBuf = Buffer.from((input.signature || "").trim(), "utf8");
       const genBuf = Buffer.from(generatedSig, "utf8");
       const isValid =
         sigBuf.length === genBuf.length && crypto.timingSafeEqual(sigBuf, genBuf);
@@ -369,6 +418,9 @@ export class PaymentsService {
         throw new BadRequestError("Invalid payment signature verification");
       }
     } else {
+      if (env.NODE_ENV === "production") {
+        throw new BadRequestError("Sandbox payments are disabled in production.");
+      }
       if (!input.gatewayPaymentId || !input.signature.startsWith("sandbox_sig_")) {
         throw new BadRequestError("Invalid sandbox payment verification token");
       }

@@ -21,6 +21,8 @@ import {
 
 interface SubscriptionPaywallProps {
   studentName: string;
+  studentEmail?: string | null;
+  studentPhone?: string | null;
   classGrade: string;
   isDemoCompleted: boolean;
   myReferralCode?: string | null;
@@ -28,6 +30,14 @@ interface SubscriptionPaywallProps {
   rewardWalletBalance?: number;
   onClose: () => void;
   onSubscriptionActivated: () => void;
+}
+
+function formatRazorpayContact(raw?: string | null): string {
+  const digits = (raw || "").replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.length === 10) return `+91${digits}`;
+  if (digits.length === 12 && digits.startsWith("91")) return `+${digits}`;
+  return digits.length >= 8 ? `+${digits}` : "";
 }
 
 function loadRazorpayCheckoutScript(): Promise<boolean> {
@@ -40,17 +50,34 @@ function loadRazorpayCheckoutScript(): Promise<boolean> {
       resolve(true);
       return;
     }
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+    );
+    if (existing) {
+      if (existing.dataset.rzpFailed === "1") {
+        existing.remove();
+      } else {
+        existing.addEventListener("load", () => resolve(true), { once: true });
+        existing.addEventListener("error", () => resolve(false), { once: true });
+        return;
+      }
+    }
     const script = document.createElement("script");
     script.src = "https://checkout.razorpay.com/v1/checkout.js";
     script.async = true;
     script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
+    script.onerror = () => {
+      script.dataset.rzpFailed = "1";
+      resolve(false);
+    };
     document.body.appendChild(script);
   });
 }
 
 export function SubscriptionPaywall({
   studentName,
+  studentEmail,
+  studentPhone,
   classGrade,
   isDemoCompleted,
   myReferralCode,
@@ -188,15 +215,27 @@ export function SubscriptionPaywall({
       return;
     }
 
+    const prefillName = (orderData.prefill?.name || studentName || "").trim();
+    const prefillEmail = (orderData.prefill?.email || studentEmail || "").trim();
+    const prefillContact =
+      formatRazorpayContact(orderData.prefill?.contact) ||
+      formatRazorpayContact(studentPhone);
+
     const rzpOptions = {
       key: orderData.razorpayKeyId,
-      amount: orderData.finalAmount * 100, // in paise
+      amount: Math.round(orderData.finalAmount * 100), // in paise
       currency: orderData.currency || "INR",
       name: "Education Game Platform",
       description: `${orderData.plan.title} (${classGrade})`,
       order_id: orderData.gatewayOrderId,
       prefill: {
-        name: studentName,
+        ...(prefillName ? { name: prefillName } : {}),
+        ...(prefillEmail ? { email: prefillEmail } : {}),
+        ...(prefillContact ? { contact: prefillContact } : {}),
+      },
+      notes: {
+        student_name: prefillName,
+        class_grade: classGrade,
       },
       theme: {
         color: "#4f46e5",
@@ -606,10 +645,15 @@ export function SubscriptionPaywall({
 
                 <button
                   onClick={handleProceedToPay}
-                  disabled={processingOrder || loadingPlans || !selectedPlan}
+                  disabled={processingOrder || verifyingPayment || loadingPlans || !selectedPlan}
                   className="w-full py-4 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60"
                 >
-                  {processingOrder ? (
+                  {verifyingPayment ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <span>Verifying Payment...</span>
+                    </>
+                  ) : processingOrder ? (
                     <>
                       <Loader2 className="w-5 h-5 animate-spin" />
                       <span>Creating Secure Order...</span>

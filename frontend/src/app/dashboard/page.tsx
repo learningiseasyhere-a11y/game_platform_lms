@@ -1386,6 +1386,8 @@ export default function StudentDashboardPage() {
       {showPaywall && user && (
         <SubscriptionPaywall
           studentName={user.fullName}
+          studentEmail={user.email}
+          studentPhone={user.mobileNumber}
           classGrade={displayClass}
           isDemoCompleted={isDemoCompleted}
           myReferralCode={user.referralCode}
