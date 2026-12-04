@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   api,
@@ -237,6 +237,24 @@ export default function AdminDashboardPage() {
     totalPages: 1,
   });
   const [loadingPayments, setLoadingPayments] = useState(false);
+  const [salesLoading, setSalesLoading] = useState(false);
+  const lastPaymentFiltersRef = useRef<{
+    search?: string;
+    status?: "ALL" | "PAID" | "PENDING" | "FAILED";
+    classGrade?: string;
+    gateway?: "ALL" | "RAZORPAY" | "SANDBOX";
+    startDate?: string;
+    endDate?: string;
+    page?: number;
+  }>({ status: "PAID", page: 1 });
+  const lastHelpdeskFiltersRef = useRef<{
+    status?: string;
+    userType?: "all" | "registered" | "guest";
+    category?: string;
+    search?: string;
+  }>({});
+  const hasInitializedAdminRef = useRef(false);
+  const refreshTabRef = useRef<(tab: typeof activeTab) => void>(() => {});
 
   async function fetchPayments(filters?: {
     search?: string;
@@ -247,10 +265,14 @@ export default function AdminDashboardPage() {
     endDate?: string;
     page?: number;
   }) {
+    if (filters) {
+      lastPaymentFiltersRef.current = filters;
+    }
+    const activeFilters = filters ?? lastPaymentFiltersRef.current;
     setLoadingPayments(true);
     const res = await api.getAdminPaymentOrders({
-      status: filters?.status || "PAID",
-      ...filters,
+      status: activeFilters?.status || "PAID",
+      ...activeFilters,
       limit: 25,
     });
     if (res.success && res.data) {
@@ -267,8 +289,12 @@ export default function AdminDashboardPage() {
     category?: string;
     search?: string;
   }) {
+    if (filters) {
+      lastHelpdeskFiltersRef.current = filters;
+    }
+    const activeFilters = filters ?? lastHelpdeskFiltersRef.current;
     setLoadingHelpdesk(true);
-    const res = await api.getAdminHelpdeskTickets(filters);
+    const res = await api.getAdminHelpdeskTickets(activeFilters);
     if (res.success && res.data) {
       setHelpdeskTickets(res.data.tickets);
       setHelpdeskSummary(res.data.summary);
@@ -324,9 +350,73 @@ export default function AdminDashboardPage() {
         fetchPayments({ status: "PAID", page: 1 }),
       ]);
       setLoading(false);
+      hasInitializedAdminRef.current = true;
     }
     init();
   }, [router]);
+
+  refreshTabRef.current = (tab: typeof activeTab) => {
+    switch (tab) {
+      case "students":
+        fetchStudents(
+          search,
+          studentPage,
+          studentLimit,
+          filterStatus,
+          filterClass,
+          filterStartDate,
+          filterEndDate,
+          filterPlanTier
+        );
+        fetchClasses();
+        break;
+      case "classes":
+        fetchClasses();
+        break;
+      case "languages":
+        fetchLanguages();
+        break;
+      case "activities":
+        fetchActivities();
+        fetchClasses();
+        fetchLanguages();
+        break;
+      case "plans":
+        fetchPlans();
+        fetchClasses();
+        break;
+      case "payments":
+        fetchPayments(lastPaymentFiltersRef.current);
+        break;
+      case "referrals":
+        fetchPromoCodes();
+        break;
+      case "referralProgram":
+        fetchReferralProgram();
+        break;
+      case "helpdesk":
+        fetchHelpdesk(lastHelpdeskFiltersRef.current);
+        break;
+      case "sales":
+        // AdminSalesTab remounts and loads fresh data on tab selection
+        break;
+    }
+  };
+
+  useEffect(() => {
+    if (!hasInitializedAdminRef.current) return;
+    refreshTabRef.current(activeTab);
+  }, [activeTab]);
+
+  useEffect(() => {
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible" && hasInitializedAdminRef.current) {
+        refreshTabRef.current(activeTab);
+      }
+    }
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [activeTab]);
 
   useEffect(() => {
     function handleClickOutside() {
@@ -1414,6 +1504,34 @@ export default function AdminDashboardPage() {
               <span>Sign Out</span>
             </button>
           </div>
+
+          {/* Linear progress bar below top navbar & right of sidebar */}
+          {(() => {
+            const isBarLoading =
+              studentsLoading ||
+              isRefreshing ||
+              loadingClasses ||
+              loadingLanguages ||
+              loadingActivities ||
+              loadingPlans ||
+              loadingPromoCodes ||
+              loadingRefProgram ||
+              loadingHelpdesk ||
+              loadingPayments ||
+              submitting ||
+              uploading ||
+              salesLoading;
+            return (
+              <div
+                aria-hidden={!isBarLoading}
+                className={`absolute left-0 right-0 bottom-0 h-[3px] overflow-hidden pointer-events-none transition-opacity duration-200 ${
+                  isBarLoading ? "opacity-100 bg-indigo-100/80" : "opacity-0"
+                }`}
+              >
+                <div className="h-full w-1/2 rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-sky-500 animate-linear-progress" />
+              </div>
+            );
+          })()}
         </header>
 
         {/* Content Body */}
@@ -2603,7 +2721,10 @@ export default function AdminDashboardPage() {
 
           {/* TAB 7: SALES TEAM & PAYOUTS */}
           {activeTab === "sales" && (
-            <AdminSalesTab onActionMessage={setActionMessage} />
+            <AdminSalesTab
+              onActionMessage={setActionMessage}
+              onLoadingChange={setSalesLoading}
+            />
           )}
 
           {/* TAB 8: HELPDESK PRIORITY QUEUE */}

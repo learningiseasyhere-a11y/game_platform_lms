@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { z } from "zod";
-import { activitiesRepository } from "./activities-repository";
+import { activitiesRepository, parseCheckpointNames } from "./activities-repository";
 import { activityStorageService } from "./activity-storage-service";
 import { classesRepository } from "../../classes/infrastructure/classes-repository";
 import { languagesRepository } from "../../languages/infrastructure/languages-repository";
@@ -25,6 +25,7 @@ const languageLinkSchema = z.object({
   languageName: z.string().min(1, "Language name is required").max(80),
   demoUrl: z.string().max(1000).optional().nullable(),
   fullUrl: z.string().max(1000).optional().nullable(),
+  checkpointNames: z.array(z.string().max(120)).max(50).optional().nullable(),
   isDefault: z.boolean().optional(),
   isActive: z.boolean().optional(),
 });
@@ -158,6 +159,7 @@ export class ActivitiesController {
           languageName: lang.languageName.trim(),
           demoUrl,
           fullUrl,
+          checkpointNames: lang.checkpointNames ?? [],
           isDefault: Boolean(lang.isDefault),
           isActive: lang.isActive ?? true,
         };
@@ -387,6 +389,7 @@ export class ActivitiesController {
               languageName: l.language_name,
               demoUrl: l.demo_url,
               fullUrl: l.full_url,
+              checkpointNames: parseCheckpointNames(l.checkpoint_names),
               isDefault: l.is_default,
             }))
           : legacyUrl
@@ -396,6 +399,7 @@ export class ActivitiesController {
                 languageName: "English",
                 demoUrl: legacyUrl,
                 fullUrl: legacyUrl,
+                checkpointNames: [] as string[],
                 isDefault: true,
               },
             ]
@@ -408,6 +412,7 @@ export class ActivitiesController {
           languageName: platformLangs[0].name,
           demoUrl: legacyUrl,
           fullUrl: legacyUrl,
+          checkpointNames: [] as string[],
           isDefault: true,
         };
         const explicitByCode = new Map(rawLanguages.map((l) => [l.languageCode, l]));
@@ -418,6 +423,7 @@ export class ActivitiesController {
             languageName: pl.name,
             demoUrl: explicit?.demoUrl ?? baseEntry.demoUrl,
             fullUrl: explicit?.fullUrl ?? baseEntry.fullUrl,
+            checkpointNames: explicit?.checkpointNames ?? baseEntry.checkpointNames,
             isDefault: explicit ? explicit.isDefault : idx === 0,
           };
         });
@@ -431,6 +437,7 @@ export class ActivitiesController {
         hasDemo: Boolean(l.demoUrl),
         hasFull: Boolean(l.fullUrl),
         playUrl: hasActiveSubscription ? l.fullUrl || l.demoUrl || null : l.demoUrl || null,
+        checkpointNames: l.checkpointNames,
       }));
 
       const requestedLang = typeof req.query.lang === "string" ? req.query.lang.trim().toLowerCase() : null;
@@ -481,6 +488,7 @@ export class ActivitiesController {
             entryFile: activity.entry_file,
             totalCheckpoints: activity.total_checkpoints,
             demoCheckpoints,
+            checkpointNames: selectedLanguage?.checkpointNames || [],
             // Active playUrl reflects selected language + subscription tier (Demo link vs Full link)
             playUrl: selectedLanguage?.playUrl || null,
             selectedLanguage: selectedLanguage

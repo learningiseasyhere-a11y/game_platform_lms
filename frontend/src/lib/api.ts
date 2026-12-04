@@ -188,6 +188,7 @@ export interface ActivityLanguageLink {
   languageName: string;
   demoUrl: string | null;
   fullUrl: string | null;
+  checkpointNames?: string[];
   isDefault: boolean;
   isActive: boolean;
 }
@@ -199,6 +200,7 @@ export interface StudentActivityLanguage {
   hasDemo: boolean;
   hasFull: boolean;
   playUrl: string | null;
+  checkpointNames?: string[];
 }
 
 export interface AdminActivityItem {
@@ -264,6 +266,7 @@ export interface StudentJourneyResponse {
     entryFile: string | null;
     totalCheckpoints: number;
     demoCheckpoints?: number;
+    checkpointNames?: string[];
     playUrl: string | null;
     selectedLanguage?: {
       languageCode: string;
@@ -728,6 +731,7 @@ export const api = {
       languageName: string;
       demoUrl?: string | null;
       fullUrl?: string | null;
+      checkpointNames?: string[];
       isDefault?: boolean;
       isActive?: boolean;
     }>;

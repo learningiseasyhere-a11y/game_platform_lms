@@ -32,9 +32,10 @@ import {
 
 interface AdminSalesTabProps {
   onActionMessage: (msg: { type: "success" | "error"; text: string } | null) => void;
+  onLoadingChange?: (loading: boolean) => void;
 }
 
-export function AdminSalesTab({ onActionMessage }: AdminSalesTabProps) {
+export function AdminSalesTab({ onActionMessage, onLoadingChange }: AdminSalesTabProps) {
   const [subTab, setSubTab] = useState<"partners" | "payouts">("partners");
   const [agents, setAgents] = useState<SalesAgentAdminItem[]>([]);
   const [summary, setSummary] = useState<SalesSummaryMetrics>({
@@ -153,6 +154,11 @@ export function AdminSalesTab({ onActionMessage }: AdminSalesTabProps) {
       cancelled = true;
     };
   }, [search, statusFilter]);
+
+  useEffect(() => {
+    onLoadingChange?.(loading);
+    return () => onLoadingChange?.(false);
+  }, [loading, onLoadingChange]);
 
   async function handleCreateSubmit(e: React.FormEvent) {
     e.preventDefault();

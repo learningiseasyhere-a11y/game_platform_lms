@@ -9,8 +9,15 @@ interface LanguageRow {
   languageName: string;
   demoUrl: string;
   fullUrl: string;
+  checkpointNames: string[];
   isDefault: boolean;
   isActive: boolean;
+}
+
+function resizeCheckpointNames(existing: string[] | undefined, count: number): string[] {
+  const safeCount = Math.max(1, Math.min(50, Number(count) || 1));
+  const list = Array.isArray(existing) ? existing : [];
+  return Array.from({ length: safeCount }, (_, idx) => list[idx] ?? "");
 }
 
 const FALLBACK_LANGUAGES = [
@@ -51,6 +58,7 @@ export function AdminActivityLinksModal({
       languageName: "English",
       demoUrl: "",
       fullUrl: "",
+      checkpointNames: ["", "", ""],
       isDefault: true,
       isActive: true,
     },
@@ -79,10 +87,11 @@ export function AdminActivityLinksModal({
     }
 
     if (editingActivity) {
+      const cpCount = editingActivity.totalCheckpoints || 3;
       setClassId(editingActivity.classId);
       setTitle(editingActivity.title);
       setDescription(editingActivity.description || "");
-      setTotalCheckpoints(editingActivity.totalCheckpoints || 3);
+      setTotalCheckpoints(cpCount);
       setDemoCheckpointsCount(editingActivity.demoCheckpointsCount ?? 1);
 
       if (editingActivity.languages && editingActivity.languages.length > 0) {
@@ -92,6 +101,7 @@ export function AdminActivityLinksModal({
             languageName: l.languageName,
             demoUrl: l.demoUrl || "",
             fullUrl: l.fullUrl || "",
+            checkpointNames: resizeCheckpointNames(l.checkpointNames, cpCount),
             isDefault: l.isDefault,
             isActive: l.isActive,
           }))
@@ -107,6 +117,7 @@ export function AdminActivityLinksModal({
             languageName: "English",
             demoUrl: legacyUrl,
             fullUrl: legacyUrl,
+            checkpointNames: resizeCheckpointNames([], cpCount),
             isDefault: true,
             isActive: true,
           },
@@ -125,6 +136,7 @@ export function AdminActivityLinksModal({
           languageName: "English",
           demoUrl: "",
           fullUrl: "",
+          checkpointNames: resizeCheckpointNames([], 3),
           isDefault: true,
           isActive: true,
         },
@@ -133,6 +145,29 @@ export function AdminActivityLinksModal({
   }, [isOpen, editingActivity, classesList]);
 
   if (!isOpen) return null;
+
+  function handleTotalCheckpointsChange(nextVal: number) {
+    const clamped = Math.max(1, Math.min(50, Number(nextVal) || 1));
+    setTotalCheckpoints(clamped);
+    setDemoCheckpointsCount((prev) => Math.min(prev, clamped));
+    setLanguages((prev) =>
+      prev.map((row) => ({
+        ...row,
+        checkpointNames: resizeCheckpointNames(row.checkpointNames, clamped),
+      }))
+    );
+  }
+
+  function updateCheckpointName(langIndex: number, stageIndex: number, value: string) {
+    setLanguages((prev) =>
+      prev.map((row, idx) => {
+        if (idx !== langIndex) return row;
+        const nextNames = resizeCheckpointNames(row.checkpointNames, totalCheckpoints);
+        nextNames[stageIndex] = value;
+        return { ...row, checkpointNames: nextNames };
+      })
+    );
+  }
 
   function addLanguageRow() {
     const usedCodes = new Set(languages.map((l) => l.languageCode));
@@ -144,6 +179,7 @@ export function AdminActivityLinksModal({
         languageName: nextPreset ? nextPreset.name : "",
         demoUrl: "",
         fullUrl: "",
+        checkpointNames: resizeCheckpointNames([], totalCheckpoints),
         isDefault: prev.length === 0,
         isActive: true,
       },
@@ -215,6 +251,9 @@ export function AdminActivityLinksModal({
         languageName: l.languageName.trim(),
         demoUrl: l.demoUrl.trim() || null,
         fullUrl: l.fullUrl.trim() || null,
+        checkpointNames: resizeCheckpointNames(l.checkpointNames, totalCheckpoints).map((n) =>
+          n.trim()
+        ),
         isDefault: l.isDefault,
         isActive: l.isActive,
       })),
@@ -307,9 +346,10 @@ export function AdminActivityLinksModal({
               <input
                 type="number"
                 min={1}
+                max={50}
                 required
                 value={totalCheckpoints}
-                onChange={(e) => setTotalCheckpoints(Number(e.target.value))}
+                onChange={(e) => handleTotalCheckpointsChange(Number(e.target.value))}
                 className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 text-xs focus:outline-none focus:border-indigo-600"
               />
             </div>
@@ -447,6 +487,59 @@ export function AdminActivityLinksModal({
                         placeholder="https://games.domain.com/class1-en-full/"
                         className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 font-mono focus:outline-none focus:border-emerald-500"
                       />
+                    </div>
+                  </div>
+
+                  {/* Per-Language Checkpoint Names */}
+                  <div className="pt-2 border-t border-slate-200/80">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[11px] font-bold text-slate-700">
+                        Checkpoint Names ({row.languageName.trim() || `Language ${index + 1}`})
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        Stages 1–{totalCheckpoints} (shown on Student Dashboard)
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {resizeCheckpointNames(row.checkpointNames, totalCheckpoints).map(
+                        (cpName, cpIdx) => {
+                          const stageNumber = cpIdx + 1;
+                          const isDemo = stageNumber <= demoCheckpointsCount;
+                          return (
+                            <div key={stageNumber} className="space-y-1">
+                              <div className="flex items-center justify-between">
+                                <label className="text-[10px] font-semibold text-slate-600">
+                                  Stage {stageNumber} Name
+                                </label>
+                                <span
+                                  className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${
+                                    isDemo
+                                      ? "bg-sky-100 text-sky-700"
+                                      : "bg-purple-100 text-purple-700"
+                                  }`}
+                                >
+                                  {isDemo ? "Demo" : "Premium"}
+                                </span>
+                              </div>
+                              <input
+                                type="text"
+                                value={cpName}
+                                onChange={(e) =>
+                                  updateCheckpointName(index, cpIdx, e.target.value)
+                                }
+                                placeholder={
+                                  stageNumber === 1
+                                    ? "e.g. Alphabet & Words"
+                                    : stageNumber === 2
+                                    ? "e.g. Math & Calculation"
+                                    : `e.g. Stage ${stageNumber} Quest`
+                                }
+                                className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+                              />
+                            </div>
+                          );
+                        }
+                      )}
                     </div>
                   </div>
                 </div>

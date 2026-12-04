@@ -16,8 +16,27 @@ export interface ActivityLanguageInput {
   languageName: string;
   demoUrl?: string | null;
   fullUrl?: string | null;
+  checkpointNames?: string[] | null;
   isDefault?: boolean;
   isActive?: boolean;
+}
+
+export function parseCheckpointNames(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((item) => (typeof item === "string" ? item.trim() : ""));
+  } catch {
+    return [];
+  }
+}
+
+export function serializeCheckpointNames(names?: string[] | null): string | null {
+  if (!Array.isArray(names) || names.length === 0) return null;
+  const cleaned = names.map((n) => (typeof n === "string" ? n.trim().slice(0, 120) : ""));
+  if (cleaned.every((n) => !n)) return null;
+  return JSON.stringify(cleaned);
 }
 
 export class ActivitiesRepository {
@@ -79,6 +98,7 @@ export class ActivitiesRepository {
       language_name: l.languageName.trim().slice(0, 80),
       demo_url: l.demoUrl?.trim() || null,
       full_url: l.fullUrl?.trim() || null,
+      checkpoint_names: serializeCheckpointNames(l.checkpointNames),
       is_default: Boolean(l.isDefault),
       is_active: l.isActive ?? true,
     }));
@@ -294,6 +314,7 @@ export class ActivitiesRepository {
               languageName: l.language_name,
               demoUrl: l.demo_url,
               fullUrl: l.full_url,
+              checkpointNames: parseCheckpointNames(l.checkpoint_names),
               isDefault: l.is_default,
               isActive: l.is_active,
             }))
@@ -305,6 +326,7 @@ export class ActivitiesRepository {
                 languageName: "English",
                 demoUrl: legacyUrl,
                 fullUrl: legacyUrl,
+                checkpointNames: [],
                 isDefault: true,
                 isActive: true,
               },

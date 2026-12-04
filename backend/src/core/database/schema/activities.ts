@@ -104,6 +104,7 @@ export const activity_language_links = mysqlTable(
     language_name: varchar("language_name", { length: 80 }).notNull(),
     demo_url: varchar("demo_url", { length: 1000 }),
     full_url: varchar("full_url", { length: 1000 }),
+    checkpoint_names: text("checkpoint_names"),
     is_default: boolean("is_default").notNull().default(false),
     is_active: boolean("is_active").notNull().default(true),
     created_at: datetime("created_at", { fsp: 3 })
