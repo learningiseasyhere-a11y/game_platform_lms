@@ -265,7 +265,7 @@ export default function RegisterPage() {
             <div className="w-8 h-8 rounded-lg bg-light-primary text-white flex items-center justify-center">
               <Rocket className="w-4 h-4" />
             </div>
-            <span className="font-extrabold text-light-on-surface text-sm">EduQuest Kids</span>
+            <span className="font-extrabold text-light-on-surface text-sm">XYZSoftware</span>
           </Link>
         </div>
 
@@ -306,11 +306,21 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          {/* Right Form Card */}
-          <div className="lg:col-span-7 bg-light-surface border border-light-outline-variant rounded-3xl p-6 sm:p-8 shadow-xl shadow-light-primary/10">
+          {/* Right Form Card with modern top-to-middle glare */}
+          <div className="lg:col-span-7 relative overflow-hidden bg-gradient-to-b from-[#ECE6FF] via-[#F6F8FF] via-50% to-white border border-light-outline-variant rounded-3xl p-6 sm:p-8 shadow-xl shadow-light-primary/10">
+            {/* Soft Glass / Ambient Glare Layer (top to middle) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-80 z-0"
+            >
+              <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[120%] h-64 rounded-[100%] bg-gradient-to-b from-white/95 via-sky-tint/45 to-transparent blur-2xl" />
+              <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent" />
+            </div>
+
+            <div className="relative z-10">
             {/* Card Header */}
-            <div className="flex items-center gap-4 mb-6 pb-5 border-b border-light-outline-variant">
-              <div className="w-12 h-12 rounded-2xl bg-purple-tint border border-light-primary/20 text-light-primary flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-4 mb-6 pb-5 border-b border-light-outline-variant/80">
+              <div className="w-12 h-12 rounded-2xl bg-white/90 border border-light-primary/20 text-light-primary flex items-center justify-center shrink-0 shadow-xs">
                 <Rocket className="w-6 h-6" />
               </div>
               <div>
@@ -318,7 +328,7 @@ export default function RegisterPage() {
                   Student Registration
                 </h1>
                 <p className="text-light-on-surface-variant text-xs sm:text-sm font-semibold">
-                  Create your EduQuest Kids account and verify via email
+                  Create your XYZSoftware account and verify via email
                 </p>
               </div>
             </div>
@@ -637,6 +647,7 @@ export default function RegisterPage() {
                   Contact Admin Helpdesk
                 </Link>
               </p>
+            </div>
             </div>
           </div>
         </div>

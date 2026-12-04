@@ -20,7 +20,7 @@ export function StudentHeader({ fullName, classGrade, onLogout }: StudentHeaderP
           </div>
           <div>
             <span className="font-extrabold text-light-on-surface tracking-tight text-base block leading-tight">
-              EduQuest Kids
+              XYZSoftware
             </span>
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-light-primary">
               Student Learning Portal

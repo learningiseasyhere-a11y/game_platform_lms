@@ -85,7 +85,7 @@ export default function LoginPage() {
             <div className="w-8 h-8 rounded-lg bg-light-primary text-white flex items-center justify-center">
               <Rocket className="w-4 h-4" />
             </div>
-            <span className="font-extrabold text-light-on-surface text-sm">EduQuest Kids</span>
+            <span className="font-extrabold text-light-on-surface text-sm">XYZSoftware</span>
           </Link>
         </div>
 
@@ -121,7 +121,7 @@ export default function LoginPage() {
                   <Rocket className="w-7 h-7" />
                 </div>
                 <h1 className="text-2xl font-extrabold text-light-on-surface tracking-tight">
-                  Sign In to EduQuest Kids
+                  Sign In to XYZSoftware
                 </h1>
                 <p className="text-light-on-surface-variant text-xs sm:text-sm font-semibold mt-1">
                   Access your lessons from your authorized study device

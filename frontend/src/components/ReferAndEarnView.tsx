@@ -63,7 +63,7 @@ export function ReferAndEarnView({ onClose, onGoToPaywall }: ReferAndEarnViewPro
   function handleShareWhatsApp() {
     if (!stats?.referralCode) return;
     const message =
-      `Hey! Join me on Education Game Platform 🎮✨\n` +
+      `Hey! Join me on XYZSoftware 🎮✨\n` +
       `Register using my invite link to get *${refereeDiscountText}* on your class subscription!\n\n` +
       `👉 Register here: ${shareUrl}\n` +
       `(Referral Code: ${stats.referralCode})`;
@@ -74,7 +74,7 @@ export function ReferAndEarnView({ onClose, onGoToPaywall }: ReferAndEarnViewPro
     if (navigator.share) {
       try {
         await navigator.share({
-          title: "Join Education Game Platform!",
+          title: "Join XYZSoftware!",
           text: `Register using my referral link & get ${refereeDiscountText}!`,
           url: shareUrl,
         });

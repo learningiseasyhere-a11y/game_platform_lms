@@ -471,7 +471,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
       error: {
         code: "NETWORK_ERROR",
         message:
-          "Unable to connect to the Education Game server. Please ensure the backend is running.",
+          "Unable to connect to the XYZSoftware server. Please ensure the backend is running.",
       },
     };
   }

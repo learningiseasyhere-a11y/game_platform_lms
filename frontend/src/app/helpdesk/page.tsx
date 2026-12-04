@@ -191,7 +191,7 @@ export default function HelpdeskPage() {
                 <Gamepad2 className="w-4 h-4" />
               </div>
               <span className="font-extrabold text-light-on-surface text-sm hidden sm:inline">
-                Education Game Helpdesk
+                XYZSoftware Helpdesk
               </span>
             </div>
           </div>

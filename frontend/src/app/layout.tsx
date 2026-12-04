@@ -26,7 +26,7 @@ const splineMono = Spline_Sans_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "EduQuest Kids | Interactive Learning Platform",
+  title: "XYZSoftware | Interactive Learning Platform",
   description:
     "Interactive game-based learning platform for school students with single-device security, multi-language activities, and instant progress tracking.",
 };

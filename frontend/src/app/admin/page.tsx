@@ -1110,7 +1110,7 @@ export default function AdminDashboardPage() {
       <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-500">
         <div className="flex items-center gap-3">
           <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm font-medium">Loading Education Game Admin Console...</span>
+          <span className="text-sm font-medium">Loading XYZSoftware Admin Console...</span>
         </div>
       </div>
     );
@@ -1141,7 +1141,7 @@ export default function AdminDashboardPage() {
               </div>
               <div>
                 <span className="font-bold text-slate-900 tracking-tight text-sm block leading-tight">
-                  Education Game
+                  XYZSoftware
                 </span>
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-indigo-600">
                   Admin Console

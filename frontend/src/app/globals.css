@@ -97,11 +97,11 @@ body {
     transform: translate(0, 0);
   }
   100% {
-    transform: translate(480px, 480px);
+    transform: translate(800px, 800px);
   }
 }
 
 .doodle-drift-layer {
-  animation: doodleDrift 45s linear infinite;
+  animation: doodleDrift 55s linear infinite;
   will-change: transform;
 }

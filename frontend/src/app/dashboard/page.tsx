@@ -59,7 +59,7 @@ export default function StudentDashboardPage() {
       <div className="min-h-screen flex items-center justify-center bg-light-background text-light-on-surface font-body">
         <div className="flex items-center gap-3 bg-light-surface px-6 py-4 rounded-2xl shadow-xl border border-light-outline-variant">
           <div className="w-5 h-5 border-2 border-light-primary border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm font-extrabold">Loading EduQuest Kids Portal...</span>
+          <span className="text-sm font-extrabold">Loading XYZSoftware Portal...</span>
         </div>
       </div>
     );

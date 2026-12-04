@@ -225,7 +225,7 @@ export function SubscriptionPaywall({
       key: orderData.razorpayKeyId,
       amount: Math.round(orderData.finalAmount * 100), // in paise
       currency: orderData.currency || "INR",
-      name: "Education Game Platform",
+      name: "XYZSoftware",
       description: `${orderData.plan.title} (${classGrade})`,
       order_id: orderData.gatewayOrderId,
       prefill: {
@@ -681,7 +681,7 @@ export function SubscriptionPaywall({
                   {sandboxOrder.gatewayMode} CHECKOUT
                 </span>
                 <h3 className="text-base font-extrabold text-slate-900 mt-1">
-                  Education Game Platform
+                  XYZSoftware
                 </h3>
               </div>
               <div className="text-right">

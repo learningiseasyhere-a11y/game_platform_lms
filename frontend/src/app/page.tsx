@@ -54,7 +54,7 @@ export default function Home() {
             </div>
             <div>
               <span className="font-extrabold text-light-on-surface text-lg tracking-tight block leading-none">
-                EduQuest Kids
+                XYZSoftware
               </span>
               <span className="text-[11px] font-bold text-light-on-surface-variant tracking-wide">
                 Interactive Learning
@@ -133,7 +133,7 @@ export default function Home() {
             <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
               <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-yellow-tint border border-sunny-yellow/35 text-light-on-tertiary-container text-xs font-extrabold shadow-xs">
                 <Sparkles className="w-4 h-4 text-sunny-yellow" />
-                <span>Playful Learning Platform for Classes 1–10</span>
+                <span>Playful Learning Platform for Classes 1–8</span>
               </div>
 
               <h1 className="text-4xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-light-on-surface tracking-tight leading-[1.12]">
@@ -527,7 +527,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-bold text-light-on-surface-variant">
           <div className="flex items-center gap-2">
             <Rocket className="w-4 h-4 text-light-primary" />
-            <span className="text-light-on-surface font-extrabold">EduQuest Kids</span>
+            <span className="text-light-on-surface font-extrabold">XYZSoftware</span>
             <span>&copy; 2026</span>
           </div>
           <div className="flex items-center gap-5">
