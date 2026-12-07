@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Rocket,
@@ -18,11 +18,26 @@ import {
   Play,
   Star,
   UserPlus,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { api, ApiUser } from "@/lib/api";
 
 export default function Home() {
   const [user, setUser] = useState<ApiUser | null>(null);
+  const [isMuted, setIsMuted] = useState(true);
+  const heroVideoRef = useRef<HTMLVideoElement | null>(null);
+
+  function handleToggleSound() {
+    const nextMuted = !isMuted;
+    setIsMuted(nextMuted);
+    if (heroVideoRef.current) {
+      heroVideoRef.current.muted = nextMuted;
+      if (!nextMuted && heroVideoRef.current.paused) {
+        heroVideoRef.current.play().catch(() => {});
+      }
+    }
+  }
 
   useEffect(() => {
     let isMounted = true;
@@ -207,16 +222,36 @@ export default function Home() {
             {/* Hero Illustration Frame */}
             <div className="lg:col-span-6">
               <div className="relative bg-light-surface border border-light-outline-variant rounded-3xl p-3 sm:p-4 shadow-xl shadow-light-primary/10">
-                <div className="rounded-2xl overflow-hidden bg-purple-tint/40">
+                <div className="relative rounded-2xl overflow-hidden bg-purple-tint/40">
                   <video
+                    ref={heroVideoRef}
                     src="/intro_video.mp4"
                     poster="/stitch/landing-hero.png"
                     autoPlay
                     loop
-                    muted
+                    muted={isMuted}
                     playsInline
                     className="w-full h-auto object-cover block"
                   />
+                  <button
+                    type="button"
+                    onClick={handleToggleSound}
+                    aria-label={isMuted ? "Unmute intro video" : "Mute intro video"}
+                    title={isMuted ? "Turn Sound On" : "Mute Sound"}
+                    className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-light-on-surface/75 hover:bg-light-on-surface/90 text-white backdrop-blur-md border border-white/25 shadow-md text-xs font-extrabold transition-all cursor-pointer"
+                  >
+                    {isMuted ? (
+                      <>
+                        <VolumeX className="w-4 h-4 text-sunny-yellow" />
+                        <span>Sound Off</span>
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="w-4 h-4 text-mint-green" />
+                        <span>Sound On</span>
+                      </>
+                    )}
+                  </button>
                 </div>
 
                 {/* Floating cheerful badge */}
