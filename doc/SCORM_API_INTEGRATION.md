@@ -324,8 +324,15 @@ Bilkul neeche jayein aur jahan `<script src="html5/lib/scripts/bootstrapper.min.
     }
     var relPath = getRelativeWebObjectPath();
     var isEntryVideo =
-      /story_content\/WebObjects\/[^/]+\/index1?\.html(\?|$)/i.test(relPath) &&
-      !/\/data\/game\//i.test(relPath);
+      /^story_content\/WebObjects\/[^/]+\/(?:index1?\.html?)?(\?|$)/i.test(relPath);
+
+    function isSubActivityUrl(url) {
+      if (!url || typeof url !== "string") return false;
+      var m = url.match(/story_content\/WebObjects\/[^/]+\/(.+)$/i);
+      if (!m || !m[1]) return false;
+      var inside = m[1].split(/[?#]/)[0];
+      return inside.length > 0 && !/^index1?\.html?$/i.test(inside);
+    }
 
     syncStateFromDashboard().then(function (state) {
       var targetUrl =
@@ -339,7 +346,7 @@ Bilkul neeche jayein aur jahan `<script src="html5/lib/scripts/bootstrapper.min.
         try { sessionStorage.removeItem("lms_resume_target"); } catch (e) {}
       }
 
-      if (isEntryVideo && targetUrl && /\/data\/game\//i.test(targetUrl)) {
+      if (isEntryVideo && isSubActivityUrl(targetUrl)) {
         var subMatch = targetUrl.match(/story_content\/WebObjects\/[^/]+\/(.+)$/i);
         var relInsideWebObj = subMatch ? subMatch[1] : targetUrl;
         if (relInsideWebObj && !window.location.href.includes(relInsideWebObj)) {
@@ -349,7 +356,7 @@ Bilkul neeche jayein aur jahan `<script src="html5/lib/scripts/bootstrapper.min.
       }
 
       readyResolve(state);
-      if (isEntryVideo && targetUrl && /\/data\/game\//i.test(targetUrl)) return;
+      if (isEntryVideo && isSubActivityUrl(targetUrl)) return;
       saveProgress({ lastVisitedUrl: relPath });
     });
   }
