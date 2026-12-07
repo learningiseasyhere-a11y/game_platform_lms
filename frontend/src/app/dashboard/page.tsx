@@ -10,7 +10,7 @@ import { ActivityPreviewCard } from "@/components/dashboard/ActivityPreviewCard"
 import { ProfileEditModal } from "@/components/dashboard/ProfileEditModal";
 import { GamePlayerOverlay } from "@/components/dashboard/GamePlayerOverlay";
 import { useStudentDashboard } from "@/components/dashboard/useStudentDashboard";
-import { Award, CheckCircle2, Crown, Gift, LockOpen, Share2, X } from "lucide-react";
+import { Award, CheckCircle2, Crown, Gift, Loader2, LockOpen, Play, RotateCcw, Share2, X } from "lucide-react";
 
 export default function StudentDashboardPage() {
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -24,6 +24,9 @@ export default function StudentDashboardPage() {
     loadingJourney,
     loadJourney,
     isPlayingGame,
+    showResumeModal,
+    setShowResumeModal,
+    resettingProgress,
     showPaywall,
     setShowPaywall,
     showReferAndEarn,
@@ -46,6 +49,8 @@ export default function StudentDashboardPage() {
     displayClass,
     handleLanguageSwitch,
     handleStartGame,
+    handleResumeGame,
+    handleRestartGame,
     handleExitGame,
     handleLogout,
     handleSubscriptionActivated,
@@ -260,6 +265,74 @@ export default function StudentDashboardPage() {
           showToast("🎉 Profile updated successfully!", 4000);
         }}
       />
+
+      {/* Resume or Start Again Prompt */}
+      {showResumeModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/55 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="resume-modal-title"
+        >
+          <div className="bg-light-surface border border-light-outline-variant rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl relative">
+            <button
+              type="button"
+              disabled={resettingProgress}
+              onClick={() => setShowResumeModal(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-xl text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-variant transition-colors cursor-pointer disabled:opacity-40"
+              aria-label="Close"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="text-center mb-6">
+              <div className="w-14 h-14 rounded-2xl bg-purple-tint border border-light-primary/20 text-light-primary flex items-center justify-center mx-auto mb-4 shadow-xs">
+                <Play className="w-7 h-7 fill-current" />
+              </div>
+              <h2
+                id="resume-modal-title"
+                className="text-xl font-extrabold text-light-on-surface tracking-tight"
+              >
+                Continue Your Adventure?
+              </h2>
+              <p className="text-xs sm:text-sm font-semibold text-light-on-surface-variant mt-2 leading-relaxed">
+                We found your saved progress. Would you like to resume from where you left off or start again from the beginning?
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                disabled={resettingProgress}
+                onClick={handleResumeGame}
+                className="w-full py-3.5 px-5 rounded-2xl bg-light-primary hover:bg-purple-hover text-white font-extrabold text-sm border-b-4 border-light-on-primary-container active:translate-y-0.5 active:border-b-2 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                <Play className="w-4 h-4 fill-current" />
+                <span>Resume Where I Left Off</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={resettingProgress}
+                onClick={handleRestartGame}
+                className="w-full py-3 px-5 rounded-2xl bg-light-surface hover:bg-light-surface-variant text-light-on-surface font-extrabold text-sm border border-light-outline-variant border-b-3 border-b-light-outline transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                {resettingProgress ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin text-light-primary" />
+                    <span>Starting Fresh...</span>
+                  </>
+                ) : (
+                  <>
+                    <RotateCcw className="w-4 h-4 text-light-primary" />
+                    <span>Start Again from Beginning</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {isPlayingGame && journeyData?.activity && (
         <GamePlayerOverlay

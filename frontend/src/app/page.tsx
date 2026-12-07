@@ -208,9 +208,13 @@ export default function Home() {
             <div className="lg:col-span-6">
               <div className="relative bg-light-surface border border-light-outline-variant rounded-3xl p-3 sm:p-4 shadow-xl shadow-light-primary/10">
                 <div className="rounded-2xl overflow-hidden bg-purple-tint/40">
-                  <img
-                    src="/stitch/landing-hero.png"
-                    alt="Kids learning and playing interactive educational games together"
+                  <video
+                    src="/intro_video.mp4"
+                    poster="/stitch/landing-hero.png"
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
                     className="w-full h-auto object-cover block"
                   />
                 </div>

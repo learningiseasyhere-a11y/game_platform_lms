@@ -20,6 +20,8 @@ export function useStudentDashboard() {
   const [journeyData, setJourneyData] = useState<StudentJourneyResponse | null>(null);
   const [loadingJourney, setLoadingJourney] = useState(true);
   const [isPlayingGame, setIsPlayingGame] = useState(false);
+  const [showResumeModal, setShowResumeModal] = useState(false);
+  const [resettingProgress, setResettingProgress] = useState(false);
   const [showPaywall, setShowPaywall] = useState(false);
   const [showReferAndEarn, setShowReferAndEarn] = useState(false);
   const [referralStats, setReferralStats] = useState<ReferralStatsResponse | null>(null);
@@ -389,6 +391,22 @@ export function useStudentDashboard() {
     [activeLangCode, availableLanguages, loadJourney, showToast]
   );
 
+  const hasSavedResumeState = Boolean(
+    journeyData?.progress?.lastVisitedUrl ||
+      journeyData?.progress?.lessonLocation ||
+      journeyData?.progress?.suspendData
+  );
+
+  const launchGame = useCallback(() => {
+    api.trackEvent(
+      hasActiveSubscription ? "PREMIUM_STAGE_STARTED" : "DEMO_STARTED",
+      journeyData?.class?.id || null,
+      { checkpoint: currentCp, language: activeLangCode }
+    );
+    setShowResumeModal(false);
+    setIsPlayingGame(true);
+  }, [hasActiveSubscription, journeyData, currentCp, activeLangCode]);
+
   const handleStartGame = useCallback(async () => {
     const trackRes = await api.getTrackingStatus();
     if (trackRes.success && trackRes.data?.activity) {
@@ -413,13 +431,45 @@ export function useStudentDashboard() {
       return;
     }
 
-    api.trackEvent(
-      hasActiveSubscription ? "PREMIUM_STAGE_STARTED" : "DEMO_STARTED",
-      journeyData?.class?.id || null,
-      { checkpoint: currentCp, language: activeLangCode }
-    );
-    setIsPlayingGame(true);
-  }, [subscriptionRequired, iframeSrcUrl, hasActiveSubscription, journeyData, currentCp, activeLangCode, showToast]);
+    if (hasSavedResumeState) {
+      setShowResumeModal(true);
+      return;
+    }
+
+    launchGame();
+  }, [subscriptionRequired, iframeSrcUrl, hasActiveSubscription, hasSavedResumeState, launchGame, showToast]);
+
+  const handleResumeGame = useCallback(() => {
+    launchGame();
+  }, [launchGame]);
+
+  const handleRestartGame = useCallback(async () => {
+    setResettingProgress(true);
+    try {
+      await api.saveScormState({
+        lastVisitedUrl: null,
+        lessonLocation: null,
+        suspendData: null,
+      });
+      setJourneyData((prev) => {
+        if (!prev || !prev.progress) return prev;
+        return {
+          ...prev,
+          progress: {
+            ...prev.progress,
+            lastVisitedUrl: null,
+            lessonLocation: null,
+            suspendData: null,
+          },
+        };
+      });
+    } catch (err) {
+      console.error("Failed to reset saved progress:", err);
+    } finally {
+      setResettingProgress(false);
+    }
+    launchGame();
+  }, [launchGame]);
 
   const handleExitGame = useCallback(() => {
     setIsPlayingGame(false);
@@ -448,6 +498,9 @@ export function useStudentDashboard() {
     loadingJourney,
     loadJourney,
     isPlayingGame,
+    showResumeModal,
+    setShowResumeModal,
+    resettingProgress,
     showPaywall,
     setShowPaywall,
     showReferAndEarn,
@@ -474,6 +527,8 @@ export function useStudentDashboard() {
     displayClass,
     handleLanguageSwitch,
     handleStartGame,
+    handleResumeGame,
+    handleRestartGame,
     handleExitGame,
     handleLogout,
     handleSubscriptionActivated,
