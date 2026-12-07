@@ -72,6 +72,7 @@ export function AdminSalesTab({ onActionMessage, onLoadingChange }: AdminSalesTa
     phone: "",
     email: "",
     territory: "",
+    profession: "",
     fixedCommissionInr: "20",
     referCode: "",
     discountPercent: "0",
@@ -94,6 +95,7 @@ export function AdminSalesTab({ onActionMessage, onLoadingChange }: AdminSalesTa
     phone: "",
     email: "",
     territory: "",
+    profession: "",
     fixedCommissionInr: "20",
     applyCommissionScope: "NEW_ONLY" as "NEW_ONLY" | "INCLUDE_PENDING",
     portalAccessEnabled: false,
@@ -174,6 +176,7 @@ export function AdminSalesTab({ onActionMessage, onLoadingChange }: AdminSalesTa
       phone: createForm.phone,
       email: createForm.email || undefined,
       territory: createForm.territory || undefined,
+      profession: createForm.profession || undefined,
       fixedCommissionInr: Number(createForm.fixedCommissionInr || 0),
       referCode: createForm.referCode || undefined,
       discountPercent: Number(createForm.discountPercent || 0),
@@ -194,6 +197,7 @@ export function AdminSalesTab({ onActionMessage, onLoadingChange }: AdminSalesTa
         phone: "",
         email: "",
         territory: "",
+        profession: "",
         fixedCommissionInr: "20",
         referCode: "",
         discountPercent: "0",
@@ -223,6 +227,7 @@ export function AdminSalesTab({ onActionMessage, onLoadingChange }: AdminSalesTa
       phone: agent.phone,
       email: agent.email || "",
       territory: agent.territory || "",
+      profession: agent.profession || "",
       fixedCommissionInr: String(agent.fixedCommissionInr),
       applyCommissionScope: "NEW_ONLY",
       portalAccessEnabled: agent.portalAccessEnabled,
@@ -250,6 +255,7 @@ export function AdminSalesTab({ onActionMessage, onLoadingChange }: AdminSalesTa
       phone: editForm.phone,
       email: editForm.email || null,
       territory: editForm.territory || null,
+      profession: editForm.profession || null,
       fixedCommissionInr: Number(editForm.fixedCommissionInr || 0),
       applyCommissionScope: editForm.applyCommissionScope,
       portalAccessEnabled: editForm.portalAccessEnabled,
@@ -551,8 +557,10 @@ export function AdminSalesTab({ onActionMessage, onLoadingChange }: AdminSalesTa
                           <div className="text-[11px] text-slate-500">
                             {a.phone || "No phone"} {a.email ? `• ${a.email}` : ""}
                           </div>
-                          {a.territory && (
-                            <div className="text-[11px] text-slate-400">{a.territory}</div>
+                          {(a.territory || a.profession) && (
+                            <div className="text-[11px] text-slate-400">
+                              {[a.territory, a.profession].filter(Boolean).join(" • ")}
+                            </div>
                           )}
                           <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                             <span
@@ -877,6 +885,16 @@ export function AdminSalesTab({ onActionMessage, onLoadingChange }: AdminSalesTa
                   />
                 </div>
                 <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Profession</label>
+                  <input
+                    type="text"
+                    value={createForm.profession}
+                    onChange={(e) => setCreateForm({ ...createForm, profession: e.target.value })}
+                    placeholder="e.g. Teacher, Principal, Coaching"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                  />
+                </div>
+                <div>
                   <label className="block font-semibold text-slate-700 mb-1">
                     Fixed Commission per Student (₹) *
                   </label>
@@ -1135,6 +1153,16 @@ export function AdminSalesTab({ onActionMessage, onLoadingChange }: AdminSalesTa
                     type="text"
                     value={editForm.territory}
                     onChange={(e) => setEditForm({ ...editForm, territory: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Profession</label>
+                  <input
+                    type="text"
+                    value={editForm.profession}
+                    onChange={(e) => setEditForm({ ...editForm, profession: e.target.value })}
+                    placeholder="e.g. Teacher, Principal, Coaching"
                     className="w-full px-3 py-2 rounded-xl border border-slate-300"
                   />
                 </div>

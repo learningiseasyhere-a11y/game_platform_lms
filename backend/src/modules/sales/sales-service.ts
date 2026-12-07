@@ -1,5 +1,5 @@
 import { eq, and, desc, inArray, sql } from "drizzle-orm";
-import { db } from "../../core/database/connection";
+import { db, pool } from "../../core/database/connection";
 import {
   users,
   sessions,
@@ -35,6 +35,7 @@ export interface CreateSalesAgentInput extends BankDetailsInput {
   phone: string;
   email?: string | null;
   territory?: string | null;
+  profession?: string | null;
   fixedCommissionInr: number;
   portalAccessEnabled?: boolean;
   canViewStudentDetails?: boolean;
@@ -51,6 +52,7 @@ export interface UpdateSalesAgentInput extends BankDetailsInput {
   phone?: string;
   email?: string | null;
   territory?: string | null;
+  profession?: string | null;
   fixedCommissionInr?: number;
   applyCommissionScope?: "NEW_ONLY" | "INCLUDE_PENDING";
   portalAccessEnabled?: boolean;
@@ -166,10 +168,30 @@ export class SalesService {
     return `${SALES_CODE_PREFIX}${Date.now().toString().slice(-6)}`;
   }
 
+  private professionColumnEnsured = false;
+
+  private async ensureProfessionColumn(): Promise<void> {
+    if (this.professionColumnEnsured) return;
+    try {
+      const [cols] = await pool.query<any[]>(
+        `SHOW COLUMNS FROM sales_agents LIKE 'profession'`
+      );
+      if (!Array.isArray(cols) || cols.length === 0) {
+        await pool.query(
+          `ALTER TABLE sales_agents ADD COLUMN profession VARCHAR(120) NOT NULL DEFAULT '' AFTER territory`
+        );
+      }
+      this.professionColumnEnsured = true;
+    } catch {
+      this.professionColumnEnsured = true;
+    }
+  }
+
   /**
    * Admin: List all sales partners with live conversion funnel, payout totals, and bank status.
    */
   async listSalesAgentsAdmin(filters?: { search?: string; status?: string }) {
+    await this.ensureProfessionColumn();
     const [agents, codes, commissions, payouts, studentRefCounts] = await Promise.all([
       db.select().from(sales_agents).orderBy(desc(sales_agents.created_at)),
       db
@@ -225,6 +247,7 @@ export class SalesService {
           email: agent.email,
           phone: agent.phone,
           territory: agent.territory,
+          profession: agent.profession,
           fixedCommissionInr: agent.fixed_commission_inr,
           portalAccessEnabled: agent.portal_access_enabled,
           canViewStudentDetails: agent.can_view_student_details,
@@ -276,6 +299,7 @@ export class SalesService {
             item.email || "",
             item.phone,
             item.territory,
+            item.profession || "",
             item.referCode || "",
           ]
             .join(" ")
@@ -377,6 +401,7 @@ export class SalesService {
         email: cleanEmail,
         phone: (input.phone || "").trim(),
         territory: (input.territory || "").trim(),
+        profession: (input.profession || "").trim(),
         fixed_commission_inr: Math.round(input.fixedCommissionInr),
         portal_access_enabled: portalAccessEnabled,
         can_view_student_details: Boolean(input.canViewStudentDetails),
@@ -526,6 +551,7 @@ export class SalesService {
           ...(input.phone !== undefined ? { phone: input.phone.trim() } : {}),
           ...(input.email !== undefined ? { email: nextEmail } : {}),
           ...(input.territory !== undefined ? { territory: (input.territory || "").trim() } : {}),
+          ...(input.profession !== undefined ? { profession: (input.profession || "").trim() } : {}),
           fixed_commission_inr: nextCommissionRate,
           portal_access_enabled: nextPortalAccess,
           ...(input.canViewStudentDetails !== undefined

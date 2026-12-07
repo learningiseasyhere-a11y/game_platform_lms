@@ -1083,6 +1083,7 @@ export const api = {
     phone: string;
     email?: string;
     territory?: string;
+    profession?: string;
     fixedCommissionInr: number;
     portalAccessEnabled?: boolean;
     canViewStudentDetails?: boolean;
@@ -1110,6 +1111,7 @@ export const api = {
       phone?: string;
       email?: string | null;
       territory?: string | null;
+      profession?: string | null;
       fixedCommissionInr?: number;
       applyCommissionScope?: "NEW_ONLY" | "INCLUDE_PENDING";
       portalAccessEnabled?: boolean;
@@ -1325,6 +1327,7 @@ export interface SalesAgentAdminItem {
   email: string | null;
   phone: string;
   territory: string;
+  profession: string;
   fixedCommissionInr: number;
   portalAccessEnabled: boolean;
   canViewStudentDetails: boolean;

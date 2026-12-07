@@ -30,6 +30,7 @@ export const sales_agents = mysqlTable(
     email: varchar("email", { length: 255 }),
     phone: varchar("phone", { length: 20 }).notNull().default(""),
     territory: varchar("territory", { length: 120 }).notNull().default(""),
+    profession: varchar("profession", { length: 120 }).notNull().default(""),
     fixed_commission_inr: int("fixed_commission_inr").notNull().default(20),
     portal_access_enabled: boolean("portal_access_enabled").notNull().default(false),
     can_view_student_details: boolean("can_view_student_details").notNull().default(false),
