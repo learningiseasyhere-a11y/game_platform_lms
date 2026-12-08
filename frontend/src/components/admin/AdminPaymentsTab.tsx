@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  api,
   AdminPaymentOrderItem,
   AdminPaymentsSummary,
   ClassItem,
+  NotInterestedAdminItem,
   PaginationMeta,
 } from "@/lib/api";
 import {
@@ -22,6 +24,7 @@ import {
   ChevronRight,
   X,
   CreditCard,
+  ThumbsDown,
 } from "lucide-react";
 
 interface AdminPaymentsTabProps {
@@ -55,6 +58,22 @@ export function AdminPaymentsTab({
   const [gateway, setGateway] = useState<"ALL" | "RAZORPAY" | "SANDBOX">("ALL");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [subTab, setSubTab] = useState<"orders" | "declines">("orders");
+  const [declines, setDeclines] = useState<NotInterestedAdminItem[]>([]);
+  const [loadingDeclines, setLoadingDeclines] = useState(false);
+
+  async function fetchDeclines() {
+    setLoadingDeclines(true);
+    const res = await api.getAdminNotInterested();
+    if (res.success && res.data?.declines) {
+      setDeclines(res.data.declines);
+    }
+    setLoadingDeclines(false);
+  }
+
+  useEffect(() => {
+    fetchDeclines();
+  }, []);
 
   async function applyFilters(overrides?: Partial<{
     search: string;
@@ -175,25 +194,126 @@ export function AdminPaymentsTab({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => applyFilters({ page: pagination.page })}
-            disabled={loading}
+            onClick={() => (subTab === "orders" ? applyFilters({ page: pagination.page }) : fetchDeclines())}
+            disabled={subTab === "orders" ? loading : loadingDeclines}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-indigo-600" : ""}`} />
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${
+                (subTab === "orders" ? loading : loadingDeclines) ? "animate-spin text-indigo-600" : ""
+              }`}
+            />
             <span>Refresh</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            disabled={orders.length === 0}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs cursor-pointer disabled:opacity-50"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export CSV</span>
-          </button>
+          {subTab === "orders" && (
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              disabled={orders.length === 0}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs cursor-pointer disabled:opacity-50"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export CSV</span>
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Sub-tab switcher: Payment Orders vs Not Interested Feedback */}
+      <div className="inline-flex p-1 rounded-2xl bg-slate-200/70 border border-slate-200 gap-1">
+        <button
+          type="button"
+          onClick={() => setSubTab("orders")}
+          className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+            subTab === "orders"
+              ? "bg-white text-indigo-700 shadow-xs"
+              : "text-slate-600 hover:text-slate-900"
+          }`}
+        >
+          <CreditCard className="w-3.5 h-3.5" />
+          <span>Payment Orders ({pagination.total})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setSubTab("declines");
+            fetchDeclines();
+          }}
+          className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+            subTab === "declines"
+              ? "bg-white text-amber-700 shadow-xs"
+              : "text-slate-600 hover:text-slate-900"
+          }`}
+        >
+          <ThumbsDown className="w-3.5 h-3.5" />
+          <span>Not Interested Feedback ({declines.length})</span>
+        </button>
+      </div>
+
+      {subTab === "declines" ? (
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider text-[10px] border-b border-slate-200">
+                <tr>
+                  <th className="py-3.5 px-4 font-semibold">Student</th>
+                  <th className="py-3.5 px-4 font-semibold">Class</th>
+                  <th className="py-3.5 px-4 font-semibold">Reason Selected</th>
+                  <th className="py-3.5 px-4 font-semibold">Additional Details</th>
+                  <th className="py-3.5 px-4 font-semibold">Submitted At</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {loadingDeclines ? (
+                  <tr>
+                    <td colSpan={5} className="py-10 text-center text-slate-400">
+                      Loading feedback...
+                    </td>
+                  </tr>
+                ) : declines.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-10 text-center text-slate-500">
+                      No &quot;Not Interested&quot; submissions recorded yet.
+                    </td>
+                  </tr>
+                ) : (
+                  declines.map((item) => (
+                    <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-3.5 px-4">
+                        <div className="font-semibold text-slate-900">
+                          {item.full_name || `User #${item.user_id}`}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {item.email || "—"} {item.mobile_number ? `• ${item.mobile_number}` : ""}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 font-semibold text-indigo-600">
+                        {item.class_grade || "—"}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                          {item.reason_category}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-600 max-w-xs">
+                        {item.reason_text || <span className="text-slate-400 italic">No extra note</span>}
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-500 whitespace-nowrap">
+                        {new Date(item.created_at).toLocaleString("en-IN", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <>
 
       {/* 4 KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -591,6 +711,8 @@ export function AdminPaymentsTab({
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

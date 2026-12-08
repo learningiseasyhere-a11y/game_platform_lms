@@ -898,6 +898,11 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
+  getAdminNotInterested: () =>
+    request<{ declines: NotInterestedAdminItem[] }>("/payments/admin/not-interested", {
+      method: "GET",
+    }),
+
   verifyPayment: (gatewayOrderId: string, gatewayPaymentId: string, signature: string) =>
     request<{
       orderId: number;
@@ -1329,6 +1334,18 @@ export const api = {
       body: JSON.stringify({ items }),
     }),
 };
+
+export interface NotInterestedAdminItem {
+  id: number;
+  user_id: number;
+  class_grade: string;
+  reason_category: string;
+  reason_text: string | null;
+  created_at: string;
+  full_name: string | null;
+  email: string | null;
+  mobile_number: string | null;
+}
 
 export interface CarouselSlideItem {
   id: number;
