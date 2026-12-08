@@ -877,10 +877,25 @@ export const api = {
       method: "GET",
     }),
 
-  createOrder: (planCode: string, referralCode?: string, useWallet?: boolean) =>
+  createOrder: (
+    planCode: string,
+    referralCode?: string,
+    useWallet?: boolean,
+    acceptedTerms: boolean = true
+  ) =>
     request<CreateOrderResponse & { walletDiscountUsed?: number }>("/payments/create-order", {
       method: "POST",
-      body: JSON.stringify({ planCode, referralCode, useWallet }),
+      body: JSON.stringify({ planCode, referralCode, useWallet, acceptedTerms }),
+    }),
+
+  submitNotInterested: (data: {
+    reasonCategory: string;
+    reasonText?: string;
+    classGrade?: string;
+  }) =>
+    request<{ message?: string }>("/payments/not-interested", {
+      method: "POST",
+      body: JSON.stringify(data),
     }),
 
   verifyPayment: (gatewayOrderId: string, gatewayPaymentId: string, signature: string) =>
@@ -1211,25 +1226,125 @@ export const api = {
 
   // Platform Settings
   getPublicPlatformSettings: () =>
-    request<{ requireEmailVerification: boolean }>("/settings/public", {
+    request<{ requireEmailVerification: boolean; showCarousel: boolean }>("/settings/public", {
       method: "GET",
     }),
 
   getAdminPlatformSettings: () =>
-    request<{ settings: { requireEmailVerification: boolean; updatedAt: string | null } }>(
-      "/settings/admin",
-      { method: "GET" }
-    ),
+    request<{
+      settings: {
+        requireEmailVerification: boolean;
+        showCarousel: boolean;
+        updatedAt: string | null;
+      };
+    }>("/settings/admin", { method: "GET" }),
 
-  updateAdminPlatformSettings: (data: { requireEmailVerification: boolean }) =>
-    request<{ settings: { requireEmailVerification: boolean; updatedAt: string | null } }>(
-      "/settings/admin",
-      {
-        method: "PUT",
-        body: JSON.stringify(data),
-      }
-    ),
+  updateAdminPlatformSettings: (data: {
+    requireEmailVerification?: boolean;
+    showCarousel?: boolean;
+  }) =>
+    request<{
+      settings: {
+        requireEmailVerification: boolean;
+        showCarousel: boolean;
+        updatedAt: string | null;
+      };
+    }>("/settings/admin", {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+
+  // Carousel
+  getPublicCarousel: (placement?: "landing" | "dashboard") => {
+    const qs = placement ? `?placement=${placement}` : "";
+    return request<{ enabled: boolean; slides: CarouselSlideItem[] }>(`/carousel/public${qs}`, {
+      method: "GET",
+    });
+  },
+
+  getAdminCarouselSlides: () =>
+    request<{ slides: CarouselSlideItem[] }>("/carousel/admin", { method: "GET" }),
+
+  uploadCarouselImage: async (file: File): Promise<ApiResponse<{ imageUrl: string }>> => {
+    const formData = new FormData();
+    formData.append("image", file);
+    try {
+      const res = await fetch(`${API_BASE}/carousel/admin/upload-image`, {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+      return await res.json();
+    } catch {
+      return {
+        success: false,
+        error: { code: "NETWORK_ERROR", message: "Failed to upload carousel image." },
+      };
+    }
+  },
+
+  createAdminCarouselSlide: (data: {
+    title: string;
+    subtitle?: string;
+    imageUrl: string;
+    badgeText?: string;
+    ctaLabel?: string;
+    ctaLink?: string;
+    displayOrder?: number;
+    isActive?: boolean;
+    showOnLanding?: boolean;
+    showOnDashboard?: boolean;
+  }) =>
+    request<{ slide: CarouselSlideItem }>("/carousel/admin", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  updateAdminCarouselSlide: (
+    id: number,
+    data: Partial<{
+      title: string;
+      subtitle: string;
+      imageUrl: string;
+      badgeText: string;
+      ctaLabel: string;
+      ctaLink: string;
+      displayOrder: number;
+      isActive: boolean;
+      showOnLanding: boolean;
+      showOnDashboard: boolean;
+    }>
+  ) =>
+    request<{ slide: CarouselSlideItem }>(`/carousel/admin/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+
+  deleteAdminCarouselSlide: (id: number) =>
+    request<{ message?: string }>(`/carousel/admin/${id}`, { method: "DELETE" }),
+
+  reorderAdminCarouselSlides: (items: { id: number; displayOrder: number }[]) =>
+    request<{ message?: string }>("/carousel/admin/reorder", {
+      method: "POST",
+      body: JSON.stringify({ items }),
+    }),
 };
+
+export interface CarouselSlideItem {
+  id: number;
+  title: string;
+  subtitle: string;
+  imageUrl: string;
+  badgeText: string;
+  ctaLabel: string;
+  ctaLink: string;
+  displayOrder: number;
+  isActive: boolean;
+  showOnLanding: boolean;
+  showOnDashboard: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export type TicketCategory =
   | "LOGIN_DEVICE_LOCK"

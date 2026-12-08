@@ -10,6 +10,7 @@ import {
   AdminReferralLedgerItem,
   api,
   ApiUser,
+  CarouselSlideItem,
   HelpdeskSummary,
   PaginationMeta,
   ReferralSettingsModel,
@@ -85,9 +86,14 @@ export function useAdminConsole() {
 
   // Platform Settings State
   const [requireEmailVerification, setRequireEmailVerification] = useState(false);
+  const [showCarousel, setShowCarousel] = useState(true);
   const [settingsUpdatedAt, setSettingsUpdatedAt] = useState<string | null>(null);
   const [loadingSettings, setLoadingSettings] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
+
+  // Carousel Slides State
+  const [carouselSlides, setCarouselSlides] = useState<CarouselSlideItem[]>([]);
+  const [loadingCarousel, setLoadingCarousel] = useState(false);
 
   const lastPaymentFiltersRef = useRef<AdminPaymentFilters>({ status: "PAID", page: 1 });
   const lastHelpdeskFiltersRef = useRef<AdminHelpdeskFilters>({});
@@ -160,9 +166,19 @@ export function useAdminConsole() {
     const res = await api.getAdminPlatformSettings();
     if (res.success && res.data?.settings) {
       setRequireEmailVerification(Boolean(res.data.settings.requireEmailVerification));
+      setShowCarousel(Boolean(res.data.settings.showCarousel));
       setSettingsUpdatedAt(res.data.settings.updatedAt);
     }
     setLoadingSettings(false);
+  }
+
+  async function fetchCarouselSlides() {
+    setLoadingCarousel(true);
+    const res = await api.getAdminCarouselSlides();
+    if (res.success && res.data?.slides) {
+      setCarouselSlides(res.data.slides);
+    }
+    setLoadingCarousel(false);
   }
 
   async function handleToggleEmailVerification(nextValue: boolean) {
@@ -174,6 +190,7 @@ export function useAdminConsole() {
 
     if (res.success && res.data?.settings) {
       setRequireEmailVerification(Boolean(res.data.settings.requireEmailVerification));
+      setShowCarousel(Boolean(res.data.settings.showCarousel));
       setSettingsUpdatedAt(res.data.settings.updatedAt);
       setActionMessage({
         type: "success",
@@ -185,6 +202,31 @@ export function useAdminConsole() {
       setActionMessage({
         type: "error",
         text: res.error?.message || "Failed to update registration email verification setting",
+      });
+    }
+  }
+
+  async function handleToggleShowCarousel(nextValue: boolean) {
+    setSavingSettings(true);
+    const res = await api.updateAdminPlatformSettings({
+      showCarousel: nextValue,
+    });
+    setSavingSettings(false);
+
+    if (res.success && res.data?.settings) {
+      setShowCarousel(Boolean(res.data.settings.showCarousel));
+      setRequireEmailVerification(Boolean(res.data.settings.requireEmailVerification));
+      setSettingsUpdatedAt(res.data.settings.updatedAt);
+      setActionMessage({
+        type: "success",
+        text: `Carousel visibility is now ${
+          res.data.settings.showCarousel ? "ON (Visible)" : "OFF (Hidden)"
+        }.`,
+      });
+    } else {
+      setActionMessage({
+        type: "error",
+        text: res.error?.message || "Failed to update carousel visibility setting",
       });
     }
   }
@@ -208,6 +250,7 @@ export function useAdminConsole() {
         fetchHelpdesk(),
         fetchPayments({ status: "PAID", page: 1 }),
         fetchSettings(),
+        fetchCarouselSlides(),
       ]);
       setLoading(false);
       hasInitializedAdminRef.current = true;
@@ -261,6 +304,9 @@ export function useAdminConsole() {
       case "sales":
         setSalesRefreshKey((k) => k + 1);
         break;
+      case "carousel":
+        fetchCarouselSlides();
+        break;
       case "settings":
         fetchSettings();
         break;
@@ -298,6 +344,7 @@ export function useAdminConsole() {
     loadingPayments ||
     loadingSettings ||
     savingSettings ||
+    loadingCarousel ||
     salesLoading;
 
   return {
@@ -346,10 +393,16 @@ export function useAdminConsole() {
     setSalesLoading,
 
     requireEmailVerification,
+    showCarousel,
     settingsUpdatedAt,
     loadingSettings,
     savingSettings,
     fetchSettings,
     handleToggleEmailVerification,
+    handleToggleShowCarousel,
+
+    carouselSlides,
+    loadingCarousel,
+    fetchCarouselSlides,
   };
 }

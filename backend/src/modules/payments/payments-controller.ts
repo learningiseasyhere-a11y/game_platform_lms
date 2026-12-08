@@ -1,12 +1,39 @@
 import { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { paymentsService } from "./payments-service";
+import { pool } from "../../core/database/connection";
+import { BadRequestError } from "../../core/errors/app-error";
 
 const createOrderSchema = z.object({
   planCode: z.string().min(2).max(50),
   referralCode: z.string().max(32).optional(),
   useWallet: z.boolean().optional(),
+  acceptedTerms: z.boolean().optional(),
 });
+
+const notInterestedSchema = z.object({
+  reasonCategory: z.string().min(2).max(120),
+  reasonText: z.string().max(500).optional(),
+  classGrade: z.string().max(60).optional(),
+});
+
+let declinesTableEnsured = false;
+async function ensureDeclinesTable() {
+  if (declinesTableEnsured) return;
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS subscription_declines (
+      id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+      user_id BIGINT UNSIGNED NOT NULL,
+      class_grade VARCHAR(60) NOT NULL DEFAULT '',
+      reason_category VARCHAR(120) NOT NULL,
+      reason_text VARCHAR(500) NULL,
+      created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+      INDEX idx_declines_user (user_id),
+      INDEX idx_declines_created (created_at)
+    )
+  `);
+  declinesTableEnsured = true;
+}
 
 const verifyPaymentSchema = z.object({
   gatewayOrderId: z.string().min(3),
@@ -53,6 +80,11 @@ export class PaymentsController {
     try {
       const user = req.user!;
       const parsed = createOrderSchema.parse(req.body);
+      if (parsed.acceptedTerms === false) {
+        throw new BadRequestError(
+          "Please read and accept the Terms & Conditions before proceeding to payment."
+        );
+      }
       const order = await paymentsService.createOrder(
         user.id,
         parsed.planCode,
@@ -168,6 +200,50 @@ export class PaymentsController {
       res.status(200).json({
         success: true,
         data: result,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async submitNotInterested(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const user = req.user!;
+      const parsed = notInterestedSchema.parse(req.body);
+      await ensureDeclinesTable();
+      await pool.query(
+        `INSERT INTO subscription_declines (user_id, class_grade, reason_category, reason_text)
+         VALUES (?, ?, ?, ?)`,
+        [
+          user.id,
+          (parsed.classGrade || user.classGrade || "").trim(),
+          parsed.reasonCategory.trim(),
+          parsed.reasonText?.trim() || null,
+        ]
+      );
+      res.status(201).json({
+        success: true,
+        message: "Thank you for your feedback.",
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async listAdminNotInterested(_req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      await ensureDeclinesTable();
+      const [rows] = await pool.query<any[]>(
+        `SELECT d.id, d.user_id, d.class_grade, d.reason_category, d.reason_text, d.created_at,
+                u.full_name, u.email, u.mobile_number
+         FROM subscription_declines d
+         LEFT JOIN users u ON u.id = d.user_id
+         ORDER BY d.created_at DESC
+         LIMIT 200`
+      );
+      res.status(200).json({
+        success: true,
+        data: { declines: rows || [] },
       });
     } catch (err) {
       next(err);

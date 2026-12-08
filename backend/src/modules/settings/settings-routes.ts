@@ -6,10 +6,11 @@ import { settingsService } from "./settings-service";
 const router = Router();
 
 const updateSettingsSchema = z.object({
-  requireEmailVerification: z.boolean(),
+  requireEmailVerification: z.boolean().optional(),
+  showCarousel: z.boolean().optional(),
 });
 
-// Public endpoint used by /register to check whether email OTP verification is active
+// Public endpoint used by /register, landing page, and student dashboard
 router.get("/public", async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const settings = await settingsService.getSettings();
@@ -17,6 +18,7 @@ router.get("/public", async (_req: Request, res: Response, next: NextFunction) =
       success: true,
       data: {
         requireEmailVerification: settings.requireEmailVerification,
+        showCarousel: settings.showCarousel,
       },
     });
   } catch (err) {
@@ -44,7 +46,7 @@ router.put("/admin", requireAuth, requireAdmin, async (req: Request, res: Respon
     const settings = await settingsService.updateSettings(validated);
     res.status(200).json({
       success: true,
-      message: `Registration email verification ${settings.requireEmailVerification ? "enabled" : "disabled"}.`,
+      message: "Platform settings updated successfully.",
       data: { settings },
     });
   } catch (err) {

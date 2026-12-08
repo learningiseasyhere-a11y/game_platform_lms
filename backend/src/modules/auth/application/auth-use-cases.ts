@@ -16,6 +16,7 @@ import { RegisterInput, LoginInput, SendOtpInput, UpdateProfileInput } from "../
 import { emailService } from "../../../core/email/email-service";
 import { referralsService } from "../../referrals/referrals-service";
 import { settingsService } from "../../settings/settings-service";
+import { env } from "../../../core/config/env";
 
 export interface AuthSuccessResult {
   user: {
@@ -209,7 +210,8 @@ export class AuthUseCases {
     input: LoginInput,
     rawDeviceCookieToken: string | undefined,
     clientIp: string,
-    userAgent: string
+    userAgent: string,
+    allCookies?: Record<string, string>
   ): Promise<AuthSuccessResult> {
     // 1. Find user by email
     const user = await authRepository.findByEmail(input.email);
@@ -247,11 +249,14 @@ export class AuthUseCases {
       throw new UnauthorizedError("Invalid email or password");
     }
 
-    // 3. Single-Device Lock Verification (Only for students; Admin is exempt)
+    // 3. Single-Device Lock Verification (supports per-user cookie for multi-class same-device login)
+    const userScopedCookie = allCookies?.[`${env.DEVICE_COOKIE_NAME}_${user.id}`];
+    const resolvedDeviceToken = userScopedCookie || rawDeviceCookieToken;
+
     const deviceResult = await deviceLockService.verifyOrBind({
       userId: user.id,
       role: user.role,
-      rawDeviceToken: rawDeviceCookieToken,
+      rawDeviceToken: resolvedDeviceToken,
       clientPublicKeySpki: input.clientPublicKeySpki,
       dbscSessionId: input.dbscSessionId,
       deviceLabel: input.deviceLabel || "Desktop Laptop",

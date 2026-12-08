@@ -22,6 +22,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { api, ApiUser } from "@/lib/api";
+import { PromoCarousel } from "@/components/PromoCarousel";
 
 export default function Home() {
   const [user, setUser] = useState<ApiUser | null>(null);
@@ -272,6 +273,11 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        {/* Admin-Managed Highlights Carousel */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-12">
+          <PromoCarousel placement="landing" />
+        </div>
 
         {/* Interactive Learning Path Showcase */}
         <section

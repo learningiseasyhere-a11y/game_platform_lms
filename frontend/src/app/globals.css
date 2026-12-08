@@ -105,3 +105,30 @@ body {
   animation: doodleDrift 55s linear infinite;
   will-change: transform;
 }
+
+/* Swiper Carousel Styling */
+.edu-swiper .swiper-button-next,
+.edu-swiper .swiper-button-prev {
+  color: #ffffff;
+  background: rgba(30, 27, 75, 0.55);
+  width: 38px;
+  height: 38px;
+  border-radius: 9999px;
+  backdrop-filter: blur(6px);
+}
+
+.edu-swiper .swiper-button-next::after,
+.edu-swiper .swiper-button-prev::after {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.edu-swiper .swiper-pagination-bullet {
+  background: #ffffff;
+  opacity: 0.6;
+}
+
+.edu-swiper .swiper-pagination-bullet-active {
+  background: #ffd84d;
+  opacity: 1;
+}

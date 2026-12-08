@@ -17,6 +17,10 @@ router.post("/verify", requireAuth, (req, res, next) =>
   paymentsController.verifyPayment(req, res, next)
 );
 
+router.post("/not-interested", requireAuth, (req, res, next) =>
+  paymentsController.submitNotInterested(req, res, next)
+);
+
 // Public Razorpay Server Webhook (Verified via x-razorpay-signature)
 router.post("/webhook/razorpay", (req, res, next) =>
   paymentsController.razorpayWebhook(req, res, next)
@@ -42,6 +46,10 @@ router.delete("/admin/plans/:id", requireAuth, requireAdmin, (req, res, next) =>
 // Admin Payments & Revenue Ledger
 router.get("/admin/orders", requireAuth, requireAdmin, (req, res, next) =>
   paymentsController.listAdminOrders(req, res, next)
+);
+
+router.get("/admin/not-interested", requireAuth, requireAdmin, (req, res, next) =>
+  paymentsController.listAdminNotInterested(req, res, next)
 );
 
 export const paymentsRoutes = router;

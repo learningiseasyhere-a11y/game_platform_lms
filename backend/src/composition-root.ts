@@ -10,6 +10,7 @@ import { paymentsRoutes } from "./modules/payments/payments-routes";
 import { helpdeskRoutes } from "./modules/helpdesk/helpdesk-routes";
 import { salesRoutes } from "./modules/sales/sales-routes";
 import { settingsRoutes } from "./modules/settings/settings-routes";
+import { carouselRoutes } from "./modules/carousel/carousel-routes";
 
 export function buildApiRouter(): Router {
   const router = Router();
@@ -25,6 +26,7 @@ export function buildApiRouter(): Router {
   router.use("/helpdesk", helpdeskRoutes);
   router.use("/sales", salesRoutes);
   router.use("/settings", settingsRoutes);
+  router.use("/carousel", carouselRoutes);
 
   return router;
 }

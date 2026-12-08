@@ -15,6 +15,7 @@ import { AdminReferralsTab } from "@/components/admin/AdminReferralsTab";
 import { AdminReferralProgramTab } from "@/components/admin/AdminReferralProgramTab";
 import { AdminSalesTab } from "@/components/admin/AdminSalesTab";
 import { AdminHelpdeskTab } from "@/components/admin/AdminHelpdeskTab";
+import { AdminCarouselTab } from "@/components/admin/AdminCarouselTab";
 import { AdminSettingsTab } from "@/components/admin/AdminSettingsTab";
 import { useAdminConsole } from "@/components/admin/hooks/useAdminConsole";
 
@@ -56,11 +57,16 @@ export default function AdminDashboardPage() {
     salesRefreshKey,
     setSalesLoading,
     requireEmailVerification,
+    showCarousel,
     settingsUpdatedAt,
     loadingSettings,
     savingSettings,
     fetchSettings,
     handleToggleEmailVerification,
+    handleToggleShowCarousel,
+    carouselSlides,
+    loadingCarousel,
+    fetchCarouselSlides,
   } = useAdminConsole();
 
   if (loading) {
@@ -93,6 +99,7 @@ export default function AdminDashboardPage() {
           referralLedger: referralLedger.length,
           helpdeskOpen: helpdeskSummary.totalOpen,
           helpdeskLateCritical: helpdeskSummary.lateCriticalCount,
+          carouselSlides: carouselSlides.length,
         }}
       />
 
@@ -202,14 +209,25 @@ export default function AdminDashboardPage() {
             />
           )}
 
+          {activeTab === "carousel" && (
+            <AdminCarouselTab
+              slides={carouselSlides}
+              loading={loadingCarousel}
+              onRefresh={fetchCarouselSlides}
+              onActionMessage={setActionMessage}
+            />
+          )}
+
           {activeTab === "settings" && (
             <AdminSettingsTab
               requireEmailVerification={requireEmailVerification}
+              showCarousel={showCarousel}
               updatedAt={settingsUpdatedAt}
               loading={loadingSettings}
               saving={savingSettings}
               onRefresh={fetchSettings}
               onToggleEmailVerification={handleToggleEmailVerification}
+              onToggleShowCarousel={handleToggleShowCarousel}
             />
           )}
         </main>

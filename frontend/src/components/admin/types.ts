@@ -9,6 +9,7 @@ export type AdminTab =
   | "referralProgram"
   | "sales"
   | "helpdesk"
+  | "carousel"
   | "settings";
 
 export type AdminActionMessage = {
@@ -44,5 +45,6 @@ export const ADMIN_TAB_TITLES: Record<AdminTab, string> = {
   referralProgram: "Student Refer & Earn Rules",
   sales: "Sales Partners, Attribution & Payouts",
   helpdesk: "Helpdesk & Priority Support Queue",
+  carousel: "Carousel Banners & Highlights",
   settings: "Platform Settings & Controls",
 };

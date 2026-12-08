@@ -94,6 +94,17 @@ export function createApp(): express.Application {
     express.static(path.resolve(__dirname, "../storage/activities"))
   );
 
+  // Static carousel banners storage
+  app.use(
+    "/carousel-storage",
+    (_req, res, next) => {
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+      next();
+    },
+    express.static(path.resolve(__dirname, "../storage/carousel"))
+  );
+
   // Desktop-only enforcement applied to all API v1 endpoints
   app.use("/api/v1", desktopOnlyGate, buildApiRouter());
 

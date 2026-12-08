@@ -1,0 +1,8 @@
+
+Requirements / Points
+1. Not Interested Button: Add a “Not Interested” button. When a user clicks on it, a form should appear asking them to select or provide a reason for not being interested.
+2. Pre-Payment Terms & Conditions: Before making the payment, users must review and accept the Terms & Conditions document provided by Sir. Payment should proceed only after acceptance.
+3. Multiple Class Login on the Same Device: Allow users to log in to multiple classes using the same device without facing login restrictions.
+4. Admin-Managed Carousel: Provide an option in the Admin Panel to create and manage carousels. The carousel should be displayed on both:
+* Landing Page
+* Student Panel (at the bottom of the page)

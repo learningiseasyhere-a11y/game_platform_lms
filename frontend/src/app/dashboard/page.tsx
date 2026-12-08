@@ -10,6 +10,7 @@ import { ActivityPreviewCard } from "@/components/dashboard/ActivityPreviewCard"
 import { ProfileEditModal } from "@/components/dashboard/ProfileEditModal";
 import { GamePlayerOverlay } from "@/components/dashboard/GamePlayerOverlay";
 import { useStudentDashboard } from "@/components/dashboard/useStudentDashboard";
+import { PromoCarousel } from "@/components/PromoCarousel";
 import { Award, CheckCircle2, Crown, Gift, Loader2, LockOpen, Play, RotateCcw, Share2, X } from "lucide-react";
 
 export default function StudentDashboardPage() {
@@ -253,6 +254,9 @@ export default function StudentDashboardPage() {
               "No game package uploaded for your class yet. Please contact your school administrator."}
           </div>
         )}
+
+        {/* Bottom Student Dashboard Carousel */}
+        <PromoCarousel placement="dashboard" />
       </main>
 
       <ProfileEditModal

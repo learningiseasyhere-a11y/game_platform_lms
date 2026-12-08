@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { api, SubscriptionPlan, CreateOrderResponse } from "@/lib/api";
+import { TermsAndConditionsModal } from "./TermsAndConditionsModal";
 import {
   ArrowLeft,
   Sparkles,
@@ -17,6 +18,9 @@ import {
   Check,
   Smartphone,
   Lock,
+  FileText,
+  ThumbsDown,
+  X,
 } from "lucide-react";
 
 interface SubscriptionPaywallProps {
@@ -110,6 +114,14 @@ export function SubscriptionPaywall({
   const [verifyingPayment, setVerifyingPayment] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
 
+  // Terms & Conditions Gate + Not Interested Reason Modal
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [showTermsModal, setShowTermsModal] = useState(false);
+  const [showNotInterestedModal, setShowNotInterestedModal] = useState(false);
+  const [declineCategory, setDeclineCategory] = useState("Price is too high");
+  const [declineNote, setDeclineNote] = useState("");
+  const [submittingDecline, setSubmittingDecline] = useState(false);
+
   // Copy referral code helper
   const [copiedOwnCode, setCopiedOwnCode] = useState(false);
 
@@ -183,13 +195,19 @@ export function SubscriptionPaywall({
 
   async function handleProceedToPay() {
     if (!selectedPlan) return;
+    if (!acceptedTerms) {
+      setCheckoutError("Please read and accept the Terms & Conditions before making payment.");
+      setShowTermsModal(true);
+      return;
+    }
     setProcessingOrder(true);
     setCheckoutError(null);
 
     const res = await api.createOrder(
       selectedPlan.code,
       appliedReferral ? appliedReferral.code : undefined,
-      useWallet
+      useWallet,
+      acceptedTerms
     );
 
     if (!res.success || !res.data) {
@@ -643,6 +661,32 @@ export function SubscriptionPaywall({
                   </div>
                 )}
 
+                {/* Pre-Payment Terms & Conditions Gate */}
+                <div className="mb-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">
+                  <input
+                    id="accept-terms-checkbox"
+                    type="checkbox"
+                    checked={acceptedTerms}
+                    onChange={(e) => {
+                      setAcceptedTerms(e.target.checked);
+                      if (e.target.checked && checkoutError) setCheckoutError(null);
+                    }}
+                    className="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
+                  />
+                  <label htmlFor="accept-terms-checkbox" className="text-xs text-slate-700 leading-snug cursor-pointer">
+                    I have read and agree to the{" "}
+                    <button
+                      type="button"
+                      onClick={() => setShowTermsModal(true)}
+                      className="text-indigo-600 hover:text-indigo-800 font-bold underline inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <FileText className="w-3 h-3" />
+                      <span>Terms &amp; Conditions</span>
+                    </button>{" "}
+                    before making payment.
+                  </label>
+                </div>
+
                 <button
                   onClick={handleProceedToPay}
                   disabled={processingOrder || verifyingPayment || loadingPlans || !selectedPlan}
@@ -664,6 +708,15 @@ export function SubscriptionPaywall({
                       <span>Pay ₹{finalAmount} & Unlock Full Journey</span>
                     </>
                   )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowNotInterestedModal(true)}
+                  className="w-full mt-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <ThumbsDown className="w-3.5 h-3.5" />
+                  <span>Not Interested</span>
                 </button>
               </div>
             </div>
@@ -749,6 +802,137 @@ export function SubscriptionPaywall({
             >
               Cancel Payment
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Terms & Conditions Modal */}
+      <TermsAndConditionsModal
+        isOpen={showTermsModal}
+        onClose={() => setShowTermsModal(false)}
+        onAccept={() => {
+          setAcceptedTerms(true);
+          setCheckoutError(null);
+          setShowTermsModal(false);
+        }}
+      />
+
+      {/* Not Interested Reason Modal */}
+      {showNotInterestedModal && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="not-interested-title"
+        >
+          <div className="bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 relative">
+            <button
+              type="button"
+              disabled={submittingDecline}
+              onClick={() => setShowNotInterestedModal(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+              aria-label="Close"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="mb-4">
+              <div className="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mb-3">
+                <ThumbsDown className="w-5 h-5" />
+              </div>
+              <h3 id="not-interested-title" className="text-lg font-extrabold text-slate-900">
+                Tell Us Why You&apos;re Not Interested
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Your feedback helps us improve our learning plans for students.
+              </p>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setSubmittingDecline(true);
+                await api.submitNotInterested({
+                  reasonCategory: declineCategory,
+                  reasonText: declineNote.trim() || undefined,
+                  classGrade,
+                });
+                setSubmittingDecline(false);
+                setShowNotInterestedModal(false);
+                onClose();
+              }}
+              className="space-y-4"
+            >
+              <div className="space-y-2">
+                <label className="block text-xs font-bold text-slate-700">
+                  Select a Reason
+                </label>
+                {[
+                  "Price is too high",
+                  "Want to try more demo activities first",
+                  "Need parent / guardian approval",
+                  "Facing technical / device issues",
+                  "Other",
+                ].map((reason) => (
+                  <label
+                    key={reason}
+                    className={`flex items-center gap-2.5 p-3 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                      declineCategory === reason
+                        ? "border-indigo-600 bg-indigo-50 text-indigo-900"
+                        : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="declineCategory"
+                      value={reason}
+                      checked={declineCategory === reason}
+                      onChange={() => setDeclineCategory(reason)}
+                      className="text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <span>{reason}</span>
+                  </label>
+                ))}
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Additional Details (Optional)
+                </label>
+                <textarea
+                  rows={3}
+                  value={declineNote}
+                  onChange={(e) => setDeclineNote(e.target.value)}
+                  placeholder="Share any comments or suggestions..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-indigo-600"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={submittingDecline}
+                  onClick={() => setShowNotInterestedModal(false)}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer"
+                >
+                  Back
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingDecline}
+                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                >
+                  {submittingDecline ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Submitting...</span>
+                    </>
+                  ) : (
+                    <span>Submit Feedback</span>
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

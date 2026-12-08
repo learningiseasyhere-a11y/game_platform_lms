@@ -9,6 +9,7 @@ import {
   Gamepad2,
   Gift,
   Globe,
+  Images,
   IndianRupee,
   Layers,
   LifeBuoy,
@@ -36,6 +37,7 @@ interface AdminSidebarProps {
     referralLedger: number;
     helpdeskOpen: number;
     helpdeskLateCritical: number;
+    carouselSlides: number;
   };
 }
 
@@ -232,6 +234,14 @@ export function AdminSidebar({
                     <span>Helpdesk Queue</span>
                   </div>
                   {renderBadge(counts.helpdeskOpen, "helpdesk", "critical")}
+                </button>
+
+                <button onClick={() => onSelectTab("carousel")} className={navItemClass("carousel")}>
+                  <div className="flex items-center gap-2.5">
+                    <Images className={iconClass("carousel")} />
+                    <span>Carousel</span>
+                  </div>
+                  {renderBadge(counts.carouselSlides, "carousel")}
                 </button>
 
                 <button onClick={() => onSelectTab("settings")} className={navItemClass("settings")}>

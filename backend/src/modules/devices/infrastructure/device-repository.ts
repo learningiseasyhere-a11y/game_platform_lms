@@ -71,11 +71,18 @@ export class DeviceRepository {
         };
       }
 
-      // 4. CASE B: Active device exists -> Verify possession
+      // 4. CASE B: Active device exists -> Verify possession (cookie token OR same-browser WebCrypto key)
       const incomingTokenHash = rawDeviceToken ? hashToken(rawDeviceToken) : null;
-      const isTokenMatch = incomingTokenHash && incomingTokenHash === activeDevice.device_token_hash;
+      const isTokenMatch = Boolean(
+        incomingTokenHash && incomingTokenHash === activeDevice.device_token_hash
+      );
+      const isPublicKeyMatch = Boolean(
+        clientPublicKeySpki &&
+          activeDevice.public_key_spki &&
+          clientPublicKeySpki.trim() === activeDevice.public_key_spki.trim()
+      );
 
-      if (!isTokenMatch) {
+      if (!isTokenMatch && !isPublicKeyMatch) {
         // Unauthorized device login attempt!
         await tx.insert(auth_audit_logs).values({
           actor_user_id: userId,
@@ -95,18 +102,30 @@ export class DeviceRepository {
         );
       }
 
-      // 5. CASE C: Authorized device verified -> Update last_seen_at
+      // 5. CASE C: Authorized device verified -> Update last_seen_at (and refresh user-scoped token if matched via public key)
+      let refreshedDeviceToken: string | null = null;
+      const updateSet: {
+        last_seen_at: Date;
+        bound_ip: string;
+        device_token_hash?: string;
+      } = {
+        last_seen_at: new Date(),
+        bound_ip: clientIp,
+      };
+
+      if (!isTokenMatch && isPublicKeyMatch) {
+        refreshedDeviceToken = generateSecureToken();
+        updateSet.device_token_hash = hashToken(refreshedDeviceToken);
+      }
+
       await tx
         .update(user_devices)
-        .set({
-          last_seen_at: new Date(),
-          bound_ip: clientIp,
-        })
+        .set(updateSet)
         .where(eq(user_devices.id, activeDevice.id));
 
       return {
         deviceId: activeDevice.id,
-        rawDeviceToken: null,
+        rawDeviceToken: refreshedDeviceToken,
         isNewBinding: false,
       };
     });

@@ -6,6 +6,7 @@ const GLOBAL_SETTINGS_KEY = "global";
 
 export interface PlatformSettingsDto {
   requireEmailVerification: boolean;
+  showCarousel: boolean;
   updatedAt: string | null;
 }
 
@@ -18,11 +19,20 @@ class SettingsService {
       CREATE TABLE IF NOT EXISTS platform_settings (
         setting_key VARCHAR(100) NOT NULL PRIMARY KEY,
         require_email_verification BOOLEAN NOT NULL DEFAULT FALSE,
+        show_carousel BOOLEAN NOT NULL DEFAULT TRUE,
         updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
       )
     `);
+    const [cols] = await pool.query<any[]>(
+      `SHOW COLUMNS FROM platform_settings LIKE 'show_carousel'`
+    );
+    if (!Array.isArray(cols) || cols.length === 0) {
+      await pool.query(
+        `ALTER TABLE platform_settings ADD COLUMN show_carousel BOOLEAN NOT NULL DEFAULT TRUE AFTER require_email_verification`
+      );
+    }
     await pool.query(
-      `INSERT IGNORE INTO platform_settings (setting_key, require_email_verification) VALUES (?, FALSE)`,
+      `INSERT IGNORE INTO platform_settings (setting_key, require_email_verification, show_carousel) VALUES (?, FALSE, TRUE)`,
       [GLOBAL_SETTINGS_KEY]
     );
     this.tableEnsured = true;
@@ -39,12 +49,14 @@ class SettingsService {
     if (!row) {
       return {
         requireEmailVerification: false,
+        showCarousel: true,
         updatedAt: null,
       };
     }
 
     return {
       requireEmailVerification: Boolean(row.require_email_verification),
+      showCarousel: row.show_carousel !== undefined ? Boolean(row.show_carousel) : true,
       updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : null,
     };
   }
@@ -55,18 +67,28 @@ class SettingsService {
   }
 
   async updateSettings(input: {
-    requireEmailVerification: boolean;
+    requireEmailVerification?: boolean;
+    showCarousel?: boolean;
   }): Promise<PlatformSettingsDto> {
-    await this.ensureTable();
+    const current = await this.getSettings();
+    const nextEmail =
+      input.requireEmailVerification !== undefined
+        ? input.requireEmailVerification
+        : current.requireEmailVerification;
+    const nextCarousel =
+      input.showCarousel !== undefined ? input.showCarousel : current.showCarousel;
+
     await db
       .insert(platform_settings)
       .values({
         setting_key: GLOBAL_SETTINGS_KEY,
-        require_email_verification: input.requireEmailVerification,
+        require_email_verification: nextEmail,
+        show_carousel: nextCarousel,
       })
       .onDuplicateKeyUpdate({
         set: {
-          require_email_verification: input.requireEmailVerification,
+          require_email_verification: nextEmail,
+          show_carousel: nextCarousel,
         },
       });
 

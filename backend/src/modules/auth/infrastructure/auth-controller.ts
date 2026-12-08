@@ -34,15 +34,17 @@ export class AuthController {
         expires: result.expiresAt,
       });
 
-      // Set device binding cookie if newly bound
+      // Set user-scoped + legacy device binding cookie if newly bound
       if (result.rawDeviceToken) {
-        res.cookie(env.DEVICE_COOKIE_NAME, result.rawDeviceToken, {
+        const deviceCookieOpts = {
           httpOnly: true,
           secure: env.COOKIE_SECURE,
-          sameSite: "lax",
+          sameSite: "lax" as const,
           path: "/",
           expires: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // 1 year
-        });
+        };
+        res.cookie(`${env.DEVICE_COOKIE_NAME}_${result.user.id}`, result.rawDeviceToken, deviceCookieOpts);
+        res.cookie(env.DEVICE_COOKIE_NAME, result.rawDeviceToken, deviceCookieOpts);
       }
 
       res.status(201).json({
@@ -68,7 +70,8 @@ export class AuthController {
         validated,
         rawDeviceCookie,
         clientIp,
-        userAgent
+        userAgent,
+        req.cookies as Record<string, string>
       );
 
       // Set session cookie
@@ -80,15 +83,17 @@ export class AuthController {
         expires: result.expiresAt,
       });
 
-      // Set device cookie if it was first binding
+      // Set user-scoped + legacy device cookie if bound/re-synced on same browser
       if (result.rawDeviceToken) {
-        res.cookie(env.DEVICE_COOKIE_NAME, result.rawDeviceToken, {
+        const deviceCookieOpts = {
           httpOnly: true,
           secure: env.COOKIE_SECURE,
-          sameSite: "lax",
+          sameSite: "lax" as const,
           path: "/",
           expires: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
-        });
+        };
+        res.cookie(`${env.DEVICE_COOKIE_NAME}_${result.user.id}`, result.rawDeviceToken, deviceCookieOpts);
+        res.cookie(env.DEVICE_COOKIE_NAME, result.rawDeviceToken, deviceCookieOpts);
       }
 
       res.status(200).json({
