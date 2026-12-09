@@ -350,7 +350,6 @@ export default function StudentDashboardPage() {
           playerIframeSrcUrl={playerIframeSrcUrl}
           toastMessage={toastMessage}
           onLanguageSwitch={handleLanguageSwitch}
-          onSyncProgress={() => loadJourney(activeLangCode)}
           onExitGame={handleExitGame}
         />
       )}

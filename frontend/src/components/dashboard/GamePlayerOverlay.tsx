@@ -2,7 +2,7 @@
 
 import React from "react";
 import { StudentActivityLanguage } from "@/lib/api";
-import { AlertCircle, Gamepad2, Globe, RefreshCw, X, Zap } from "lucide-react";
+import { AlertCircle, Gamepad2, Globe, X, Zap } from "lucide-react";
 
 interface GamePlayerOverlayProps {
   activityTitle: string;
@@ -15,7 +15,6 @@ interface GamePlayerOverlayProps {
   playerIframeSrcUrl: string | null;
   toastMessage: string | null;
   onLanguageSwitch: (code: string) => void;
-  onSyncProgress: () => void;
   onExitGame: () => void;
 }
 
@@ -30,7 +29,6 @@ export function GamePlayerOverlay({
   playerIframeSrcUrl,
   toastMessage,
   onLanguageSwitch,
-  onSyncProgress,
   onExitGame,
 }: GamePlayerOverlayProps) {
   return (
@@ -81,14 +79,6 @@ export function GamePlayerOverlay({
               </select>
             </div>
           )}
-          <button
-            onClick={onSyncProgress}
-            className="p-2 sm:px-3 sm:py-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800 hover:border-slate-700 transition-colors text-xs flex items-center gap-1.5 cursor-pointer"
-            title="Sync Journey Progress"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Sync Progress</span>
-          </button>
           <button
             onClick={onExitGame}
             className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1"
