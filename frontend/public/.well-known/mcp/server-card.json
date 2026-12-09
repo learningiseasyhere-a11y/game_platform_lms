@@ -1,0 +1,29 @@
+{
+  "$schema": "https://modelcontextprotocol.io/schemas/server-card.json",
+  "serverInfo": {
+    "name": "xyzsoftware-lms",
+    "version": "1.0.0"
+  },
+  "name": "XYZSoftware Interactive Learning Platform",
+  "version": "1.0.0",
+  "description": "Interactive game-based learning platform for school students with single-device security, multi-language activities, and instant progress tracking.",
+  "endpoint": "https://lms.xyzsoftware.in/api/mcp",
+  "transport": {
+    "type": "streamable-http",
+    "endpoint": "https://lms.xyzsoftware.in/api/mcp"
+  },
+  "capabilities": {
+    "tools": {
+      "listChanged": false
+    },
+    "resources": {
+      "subscribe": false,
+      "listChanged": false
+    }
+  },
+  "documentationUrl": "https://lms.xyzsoftware.in/llms.txt",
+  "contact": {
+    "email": "support@xyzsoftware.in",
+    "url": "https://lms.xyzsoftware.in/contact"
+  }
+}

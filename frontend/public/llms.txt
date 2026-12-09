@@ -1,0 +1,25 @@
+# XYZSoftware Interactive Learning Platform
+
+> Interactive game-based learning platform for school students with single-device security, multi-language activities, and instant progress tracking.
+
+## Overview
+
+XYZSoftware LMS (`https://lms.xyzsoftware.in`) provides curriculum-aligned interactive learning games for school students. Students can start with a free Stage 1 demo, switch languages on the fly, track checkpoint progress automatically, and unlock full class access via Razorpay checkout or partner referral codes.
+
+## Key Pages
+
+- [Home](https://lms.xyzsoftware.in/): Platform overview, learning path, how it works, rewards, and support links.
+- [About](https://lms.xyzsoftware.in/about): Company mission, educational approach, and platform capabilities.
+- [Contact](https://lms.xyzsoftware.in/contact): Direct support email (`support@xyzsoftware.in`) and helpdesk options.
+- [Helpdesk](https://lms.xyzsoftware.in/helpdesk): Public support ticket submission and live ticket status tracking.
+- [Terms & Conditions](https://lms.xyzsoftware.in/terms): Platform usage, single-device binding, and subscription terms.
+- [Privacy Policy](https://lms.xyzsoftware.in/privacy): Student data protection and privacy practices.
+- [Student Registration](https://lms.xyzsoftware.in/register): Create a free student account and start Stage 1.
+- [Student Login](https://lms.xyzsoftware.in/login): Sign in to continue learning.
+
+## Agent & Machine Interfaces
+
+- [Sitemap](https://lms.xyzsoftware.in/sitemap.xml): XML sitemap of public pages.
+- [Robots Policy](https://lms.xyzsoftware.in/robots.txt): Crawl policy and Content-Signal preferences.
+- [MCP Server Card](https://lms.xyzsoftware.in/.well-known/mcp/server-card.json): Model Context Protocol server metadata (SEP-1649).
+- Markdown Support: Send `Accept: text/markdown` to public pages to receive clean Markdown instead of HTML.

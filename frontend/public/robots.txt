@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /sales
+
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+
+Sitemap: https://lms.xyzsoftware.in/sitemap.xml

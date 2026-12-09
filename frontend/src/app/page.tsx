@@ -575,15 +575,33 @@ export default function Home() {
             <span className="text-light-on-surface font-extrabold">XYZSoftware</span>
             <span>&copy; 2026</span>
           </div>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+            <Link href="/about" className="hover:text-light-primary transition-colors">
+              About
+            </Link>
+            <Link href="/contact" className="hover:text-light-primary transition-colors">
+              Contact
+            </Link>
+            <Link href="/terms" className="hover:text-light-primary transition-colors">
+              Terms
+            </Link>
+            <Link href="/privacy" className="hover:text-light-primary transition-colors">
+              Privacy
+            </Link>
+            <Link href="/helpdesk" className="hover:text-light-primary transition-colors">
+              Helpdesk
+            </Link>
+            <a
+              href="mailto:support@xyzsoftware.in"
+              className="hover:text-light-primary transition-colors"
+            >
+              support@xyzsoftware.in
+            </a>
             <Link href="/login" className="hover:text-light-primary transition-colors">
               Student Login
             </Link>
             <Link href="/register" className="hover:text-light-primary transition-colors">
               Register
-            </Link>
-            <Link href="/helpdesk" className="hover:text-light-primary transition-colors">
-              Helpdesk
             </Link>
           </div>
         </div>
