@@ -903,7 +903,7 @@ export function SubscriptionPaywall({
                   rows={3}
                   value={declineNote}
                   onChange={(e) => setDeclineNote(e.target.value)}
-                  placeholder="Share any comments or suggestions..."
+                  placeholder="I have seen more interesting program. Please share its name."
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-indigo-600"
                 />
               </div>
