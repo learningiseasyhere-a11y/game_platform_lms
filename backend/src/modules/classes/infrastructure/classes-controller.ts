@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { classesRepository } from "./classes-repository";
+import { cacheGetOrSet, cacheInvalidate, CACHE_KEYS } from "../../../core/cache/redis";
 
 const classInputSchema = z.object({
   name: z.string().min(1, "Class name is required").max(100),
@@ -23,7 +24,9 @@ export class ClassesController {
    */
   async getActiveClasses(_req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const list = await classesRepository.listActive();
+      const list = await cacheGetOrSet(CACHE_KEYS.ACTIVE_CLASSES, () =>
+        classesRepository.listActive()
+      );
       res.status(200).json({
         success: true,
         data: { classes: list },
@@ -55,6 +58,7 @@ export class ClassesController {
     try {
       const validated = classInputSchema.parse(req.body);
       const created = await classesRepository.create(validated);
+      await cacheInvalidate(CACHE_KEYS.ACTIVE_CLASSES);
       res.status(201).json({
         success: true,
         message: "Class created successfully",
@@ -73,6 +77,7 @@ export class ClassesController {
       const id = Number(req.params.id);
       const validated = classInputSchema.partial().parse(req.body);
       const updated = await classesRepository.update(id, validated);
+      await cacheInvalidate(CACHE_KEYS.ACTIVE_CLASSES);
       res.status(200).json({
         success: true,
         message: "Class updated successfully",
@@ -90,6 +95,7 @@ export class ClassesController {
     try {
       const id = Number(req.params.id);
       await classesRepository.delete(id);
+      await cacheInvalidate(CACHE_KEYS.ACTIVE_CLASSES);
       res.status(200).json({
         success: true,
         message: "Class deleted successfully",
@@ -106,6 +112,7 @@ export class ClassesController {
     try {
       const { items } = reorderSchema.parse(req.body);
       await classesRepository.reorder(items);
+      await cacheInvalidate(CACHE_KEYS.ACTIVE_CLASSES);
       res.status(200).json({
         success: true,
         message: "Classes reordered successfully",

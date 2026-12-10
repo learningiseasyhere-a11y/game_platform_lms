@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db, pool } from "../../core/database/connection";
 import { platform_settings } from "../../core/database/schema/index";
+import { cacheGetOrSet, cacheInvalidate, CACHE_KEYS } from "../../core/cache/redis";
 
 const GLOBAL_SETTINGS_KEY = "global";
 
@@ -39,26 +40,28 @@ class SettingsService {
   }
 
   async getSettings(): Promise<PlatformSettingsDto> {
-    await this.ensureTable();
-    const [row] = await db
-      .select()
-      .from(platform_settings)
-      .where(eq(platform_settings.setting_key, GLOBAL_SETTINGS_KEY))
-      .limit(1);
+    return cacheGetOrSet(CACHE_KEYS.PUBLIC_SETTINGS, async () => {
+      await this.ensureTable();
+      const [row] = await db
+        .select()
+        .from(platform_settings)
+        .where(eq(platform_settings.setting_key, GLOBAL_SETTINGS_KEY))
+        .limit(1);
 
-    if (!row) {
+      if (!row) {
+        return {
+          requireEmailVerification: false,
+          showCarousel: true,
+          updatedAt: null,
+        };
+      }
+
       return {
-        requireEmailVerification: false,
-        showCarousel: true,
-        updatedAt: null,
+        requireEmailVerification: Boolean(row.require_email_verification),
+        showCarousel: row.show_carousel !== undefined ? Boolean(row.show_carousel) : true,
+        updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : null,
       };
-    }
-
-    return {
-      requireEmailVerification: Boolean(row.require_email_verification),
-      showCarousel: row.show_carousel !== undefined ? Boolean(row.show_carousel) : true,
-      updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : null,
-    };
+    });
   }
 
   async isEmailVerificationRequired(): Promise<boolean> {
@@ -92,6 +95,7 @@ class SettingsService {
         },
       });
 
+    await cacheInvalidate(CACHE_KEYS.PUBLIC_SETTINGS);
     return this.getSettings();
   }
 }

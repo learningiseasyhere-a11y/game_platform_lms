@@ -33,3 +33,5 @@ backend/storage/
 *.pem
 .vscode/
 .idea/
+*.sql
+server_details.md

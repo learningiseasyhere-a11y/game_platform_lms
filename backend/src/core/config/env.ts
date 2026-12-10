@@ -15,6 +15,11 @@ const envSchema = z.object({
   DB_USER: z.string().default("root"),
   DB_PASSWORD: z.string().default(""),
   DB_NAME: z.string().default("game_platform_lms"),
+  DB_CONNECTION_LIMIT: z.coerce.number().min(5).max(100).default(15),
+
+  // Redis Cache & Cluster Rate Limiting (optional in local dev)
+  REDIS_URL: z.string().default("").transform((v) => v.trim()),
+  CACHE_TTL_SECONDS: z.coerce.number().min(10).max(3600).default(300),
 
   // Security Pepper & Cookies
   SERVER_PEPPER: z

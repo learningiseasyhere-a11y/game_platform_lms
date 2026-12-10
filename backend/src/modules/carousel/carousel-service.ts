@@ -1,4 +1,5 @@
 import { pool } from "../../core/database/connection";
+import { cacheGetOrSet, cacheInvalidate, CACHE_KEYS } from "../../core/cache/redis";
 
 export interface CarouselSlideDto {
   id: number;
@@ -60,17 +61,28 @@ class CarouselService {
     this.tableEnsured = true;
   }
 
+  private async invalidateCarouselCache(): Promise<void> {
+    await cacheInvalidate(
+      `${CACHE_KEYS.PUBLIC_CAROUSEL}:all`,
+      `${CACHE_KEYS.PUBLIC_CAROUSEL}:landing`,
+      `${CACHE_KEYS.PUBLIC_CAROUSEL}:dashboard`
+    );
+  }
+
   async listPublic(placement?: "landing" | "dashboard"): Promise<CarouselSlideDto[]> {
-    await this.ensureTable();
-    let sql = `SELECT * FROM carousel_slides WHERE is_active = TRUE`;
-    if (placement === "landing") {
-      sql += ` AND show_on_landing = TRUE`;
-    } else if (placement === "dashboard") {
-      sql += ` AND show_on_dashboard = TRUE`;
-    }
-    sql += ` ORDER BY display_order ASC, id ASC`;
-    const [rows] = await pool.query<any[]>(sql);
-    return (rows || []).map(mapRow);
+    const cacheKey = `${CACHE_KEYS.PUBLIC_CAROUSEL}:${placement || "all"}`;
+    return cacheGetOrSet(cacheKey, async () => {
+      await this.ensureTable();
+      let sql = `SELECT * FROM carousel_slides WHERE is_active = TRUE`;
+      if (placement === "landing") {
+        sql += ` AND show_on_landing = TRUE`;
+      } else if (placement === "dashboard") {
+        sql += ` AND show_on_dashboard = TRUE`;
+      }
+      sql += ` ORDER BY display_order ASC, id ASC`;
+      const [rows] = await pool.query<any[]>(sql);
+      return (rows || []).map(mapRow);
+    });
   }
 
   async listAdmin(): Promise<CarouselSlideDto[]> {
@@ -121,6 +133,7 @@ class CarouselService {
       `SELECT * FROM carousel_slides WHERE id = ? LIMIT 1`,
       [result.insertId]
     );
+    await this.invalidateCarouselCache();
     return mapRow(rows[0]);
   }
 
@@ -193,12 +206,14 @@ class CarouselService {
       `SELECT * FROM carousel_slides WHERE id = ? LIMIT 1`,
       [id]
     );
+    await this.invalidateCarouselCache();
     return rows?.[0] ? mapRow(rows[0]) : null;
   }
 
   async deleteSlide(id: number): Promise<void> {
     await this.ensureTable();
     await pool.query(`DELETE FROM carousel_slides WHERE id = ?`, [id]);
+    await this.invalidateCarouselCache();
   }
 
   async reorderSlides(items: { id: number; displayOrder: number }[]): Promise<void> {
@@ -209,6 +224,7 @@ class CarouselService {
         item.id,
       ]);
     }
+    await this.invalidateCarouselCache();
   }
 }
 

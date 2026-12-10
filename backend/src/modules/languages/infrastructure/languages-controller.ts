@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { languagesRepository } from "./languages-repository";
 import { BadRequestError, ConflictError, NotFoundError } from "../../../core/errors/app-error";
+import { cacheGetOrSet, cacheInvalidate, CACHE_KEYS } from "../../../core/cache/redis";
 
 const createLanguageSchema = z.object({
   name: z.string().min(1, "Language name is required").max(80),
@@ -58,10 +59,13 @@ function formatLanguage(row: {
 export class LanguagesController {
   async getActiveLanguages(req: Request, res: Response, next: NextFunction) {
     try {
-      const list = await languagesRepository.listActive();
+      const formatted = await cacheGetOrSet(CACHE_KEYS.ACTIVE_LANGUAGES, async () => {
+        const list = await languagesRepository.listActive();
+        return list.map(formatLanguage);
+      });
       res.json({
         success: true,
-        data: { languages: list.map(formatLanguage) },
+        data: { languages: formatted },
       });
     } catch (error) {
       next(error);
@@ -99,6 +103,7 @@ export class LanguagesController {
         display_order: parsed.data.displayOrder,
         is_active: parsed.data.isActive,
       });
+      await cacheInvalidate(CACHE_KEYS.ACTIVE_LANGUAGES);
 
       res.status(201).json({
         success: true,
@@ -141,6 +146,7 @@ export class LanguagesController {
         display_order: parsed.data.displayOrder,
         is_active: parsed.data.isActive,
       });
+      await cacheInvalidate(CACHE_KEYS.ACTIVE_LANGUAGES);
 
       res.json({
         success: true,
@@ -165,6 +171,7 @@ export class LanguagesController {
       }
 
       await languagesRepository.delete(id);
+      await cacheInvalidate(CACHE_KEYS.ACTIVE_LANGUAGES);
       res.json({
         success: true,
         message: "Language deleted",
@@ -184,6 +191,7 @@ export class LanguagesController {
       const list = await languagesRepository.reorder(
         parsed.data.items.map((i) => ({ id: i.id, display_order: i.displayOrder }))
       );
+      await cacheInvalidate(CACHE_KEYS.ACTIVE_LANGUAGES);
 
       res.json({
         success: true,
