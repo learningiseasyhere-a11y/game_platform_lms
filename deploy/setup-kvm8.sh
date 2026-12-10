@@ -9,7 +9,8 @@ apt update && apt upgrade -y
 
 echo "2. Configuring UFW firewall (SSH, HTTP, HTTPS)..."
 ufw allow OpenSSH
-ufw allow 'Nginx Full'
+ufw allow 80/tcp
+ufw allow 443/tcp
 ufw --force enable
 
 echo "3. Installing Node.js 22 LTS & PM2..."
