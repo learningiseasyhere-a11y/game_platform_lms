@@ -33,10 +33,14 @@ cp deploy/mysql/kvm8-tuning.cnf /etc/mysql/mysql.conf.d/99-kvm8-tuning.cnf
 systemctl enable --now mysql
 systemctl restart mysql
 
-echo "7. Installing Nginx config..."
+echo "7. Installing Nginx config & micro-cache..."
+mkdir -p /var/cache/nginx/lms_web
+cp deploy/nginx/lms-cache.conf /etc/nginx/conf.d/lms-cache.conf
 cp deploy/nginx/lms.conf /etc/nginx/sites-available/lms.conf
 ln -sf /etc/nginx/sites-available/lms.conf /etc/nginx/sites-enabled/lms.conf
 rm -f /etc/nginx/sites-enabled/default
+sed -i 's/worker_connections 768;/worker_connections 4096;/' /etc/nginx/nginx.conf
+grep -q "worker_rlimit_nofile" /etc/nginx/nginx.conf || sed -i '1i worker_rlimit_nofile 8192;' /etc/nginx/nginx.conf
 nginx -t && systemctl reload nginx
 
 echo "Base KVM-8 stack installed! Next steps:"

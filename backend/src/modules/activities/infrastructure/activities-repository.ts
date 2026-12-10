@@ -10,6 +10,7 @@ import {
   ActivityLanguageLinkModel,
 } from "../../../core/database/schema/index";
 import { NotFoundError } from "../../../core/errors/app-error";
+import { cacheGetOrSet, cacheInvalidate } from "../../../core/cache/redis";
 
 export interface ActivityLanguageInput {
   languageCode: string;
@@ -70,12 +71,14 @@ async function ensureCheckpointNamesColumn(): Promise<void> {
 
 export class ActivitiesRepository {
   async findByClassId(classId: number): Promise<ClassActivityModel | null> {
-    const [found] = await db
-      .select()
-      .from(class_activities)
-      .where(and(eq(class_activities.class_id, classId), eq(class_activities.is_active, true)))
-      .limit(1);
-    return found || null;
+    return cacheGetOrSet(`lms:cache:activity:class:${classId}`, async () => {
+      const [found] = await db
+        .select()
+        .from(class_activities)
+        .where(and(eq(class_activities.class_id, classId), eq(class_activities.is_active, true)))
+        .limit(1);
+      return found || null;
+    });
   }
 
   async findAnyByClassId(classId: number): Promise<ClassActivityModel | null> {
@@ -100,19 +103,26 @@ export class ActivitiesRepository {
     activityId: number,
     activeOnly = false
   ): Promise<ActivityLanguageLinkModel[]> {
-    await ensureCheckpointNamesColumn();
-    const whereClause = activeOnly
-      ? and(
-          eq(activity_language_links.activity_id, activityId),
-          eq(activity_language_links.is_active, true)
-        )
-      : eq(activity_language_links.activity_id, activityId);
+    const loader = async () => {
+      await ensureCheckpointNamesColumn();
+      const whereClause = activeOnly
+        ? and(
+            eq(activity_language_links.activity_id, activityId),
+            eq(activity_language_links.is_active, true)
+          )
+        : eq(activity_language_links.activity_id, activityId);
 
-    return db
-      .select()
-      .from(activity_language_links)
-      .where(whereClause)
-      .orderBy(desc(activity_language_links.is_default), asc(activity_language_links.id));
+      return db
+        .select()
+        .from(activity_language_links)
+        .where(whereClause)
+        .orderBy(desc(activity_language_links.is_default), asc(activity_language_links.id));
+    };
+
+    if (activeOnly) {
+      return cacheGetOrSet(`lms:cache:activity:langs:${activityId}`, loader);
+    }
+    return loader();
   }
 
   async replaceLanguageLinks(
@@ -211,6 +221,7 @@ export class ActivitiesRepository {
       });
     }
 
+    await cacheInvalidate(`lms:cache:activity:langs:${activityId}`);
     return this.listLanguageLinks(activityId);
   }
 
@@ -246,6 +257,7 @@ export class ActivitiesRepository {
         .where(eq(class_activities.id, existing.id));
 
       const updated = await this.findById(existing.id);
+      await cacheInvalidate(`lms:cache:activity:class:${data.classId}`);
       return updated!;
     }
 
@@ -262,6 +274,7 @@ export class ActivitiesRepository {
     });
 
     const created = await this.findById(Number(result.insertId));
+    await cacheInvalidate(`lms:cache:activity:class:${data.classId}`);
     return created!;
   }
 
@@ -292,6 +305,7 @@ export class ActivitiesRepository {
       .where(eq(class_activities.id, id));
 
     const updated = await this.findById(id);
+    await cacheInvalidate(`lms:cache:activity:class:${existing.class_id}`);
     return updated!;
   }
 
@@ -460,6 +474,10 @@ export class ActivitiesRepository {
     const existing = await this.findById(id);
     if (!existing) throw new NotFoundError("Activity package not found");
     await db.delete(class_activities).where(eq(class_activities.id, id));
+    await cacheInvalidate(
+      `lms:cache:activity:class:${existing.class_id}`,
+      `lms:cache:activity:langs:${id}`
+    );
     return existing;
   }
 
