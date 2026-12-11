@@ -10,6 +10,7 @@ export type AdminTab =
   | "sales"
   | "helpdesk"
   | "carousel"
+  | "fileManager"
   | "settings";
 
 export type AdminActionMessage = {
@@ -46,5 +47,6 @@ export const ADMIN_TAB_TITLES: Record<AdminTab, string> = {
   sales: "Sales Partners, Attribution & Payouts",
   helpdesk: "Helpdesk & Priority Support Queue",
   carousel: "Carousel Banners & Highlights",
+  fileManager: "Server File Manager & Access Control",
   settings: "Platform Settings & Controls",
 };

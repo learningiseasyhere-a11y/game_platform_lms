@@ -6,6 +6,7 @@ import {
   BookOpen,
   Briefcase,
   CreditCard,
+  FolderOpen,
   Gamepad2,
   Gift,
   Globe,
@@ -241,6 +242,13 @@ export function AdminSidebar({
                     <span>Carousel</span>
                   </div>
                   {renderBadge(counts.carouselSlides, "carousel")}
+                </button>
+
+                <button onClick={() => onSelectTab("fileManager")} className={navItemClass("fileManager")}>
+                  <div className="flex items-center gap-2.5">
+                    <FolderOpen className={iconClass("fileManager")} />
+                    <span>File Manager</span>
+                  </div>
                 </button>
 
                 <button onClick={() => onSelectTab("settings")} className={navItemClass("settings")}>

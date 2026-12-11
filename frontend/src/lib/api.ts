@@ -1333,6 +1333,110 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ items }),
     }),
+
+  // --- Admin File Manager ---
+  listAdminFiles: (dirPath = "") =>
+    request<{
+      currentPath: string;
+      breadcrumbs: { name: string; path: string }[];
+      items: FileManagerItem[];
+    }>(`/file-manager/list?path=${encodeURIComponent(dirPath)}`, { method: "GET" }),
+
+  uploadAdminFiles: (
+    dirPath: string,
+    files: File[],
+    onProgress?: (percent: number) => void
+  ): Promise<ApiResponse<{ uploaded: string[] }>> =>
+    new Promise((resolve) => {
+      const formData = new FormData();
+      formData.append("path", dirPath);
+      files.forEach((f) => formData.append("files", f));
+
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `${API_BASE}/file-manager/upload`);
+      xhr.withCredentials = true;
+
+      xhr.upload.onprogress = (ev) => {
+        if (ev.lengthComputable && onProgress) {
+          onProgress(Math.round((ev.loaded / ev.total) * 100));
+        }
+      };
+
+      xhr.onload = () => {
+        try {
+          resolve(JSON.parse(xhr.responseText));
+        } catch {
+          resolve({
+            success: false,
+            error: { code: "UPLOAD_ERROR", message: `Upload failed (${xhr.status})` },
+          });
+        }
+      };
+
+      xhr.onerror = () => {
+        resolve({
+          success: false,
+          error: { code: "NETWORK_ERROR", message: "Network error during upload" },
+        });
+      };
+
+      xhr.send(formData);
+    }),
+
+  createAdminFolder: (dirPath: string, name: string) =>
+    request<{ path: string }>("/file-manager/mkdir", {
+      method: "POST",
+      body: JSON.stringify({ path: dirPath, name }),
+    }),
+
+  renameAdminFileItem: (itemPath: string, newName: string) =>
+    request<{ path: string }>("/file-manager/rename", {
+      method: "POST",
+      body: JSON.stringify({ path: itemPath, newName }),
+    }),
+
+  deleteAdminFileItem: (itemPath: string) =>
+    request<{ message?: string }>(
+      `/file-manager/item?path=${encodeURIComponent(itemPath)}`,
+      { method: "DELETE" }
+    ),
+
+  unzipAdminFile: (
+    itemPath: string,
+    options?: { targetFolder?: string; flattenSingleRoot?: boolean }
+  ) =>
+    request<{ extractedTo: string; fileCount: number }>("/file-manager/unzip", {
+      method: "POST",
+      body: JSON.stringify({
+        path: itemPath,
+        targetFolder: options?.targetFolder,
+        flattenSingleRoot: options?.flattenSingleRoot ?? true,
+      }),
+    }),
+
+  getAdminFileContent: (itemPath: string) =>
+    request<{ content: string; size: number }>(
+      `/file-manager/content?path=${encodeURIComponent(itemPath)}`,
+      { method: "GET" }
+    ),
+
+  saveAdminFileContent: (itemPath: string, content: string) =>
+    request<{ size: number }>("/file-manager/content", {
+      method: "PUT",
+      body: JSON.stringify({ path: itemPath, content }),
+    }),
+
+  setAdminFileVisibility: (itemPath: string, visibility: "PUBLIC" | "PRIVATE") =>
+    request<{ path: string; visibility: "PUBLIC" | "PRIVATE" }>("/file-manager/visibility", {
+      method: "PATCH",
+      body: JSON.stringify({ path: itemPath, visibility }),
+    }),
+
+  createAdminSignedFileLink: (itemPath: string, expiresInSeconds = 86400) =>
+    request<{ signedPath: string; expiresAt: string }>("/file-manager/signed-link", {
+      method: "POST",
+      body: JSON.stringify({ path: itemPath, expiresInSeconds }),
+    }),
 };
 
 export interface NotInterestedAdminItem {
@@ -1566,4 +1670,18 @@ export interface SalesPartnerDashboardData {
   };
   bankDetails: SalesBankDetailsState;
   payoutHistory: SalesPayoutHistoryItem[];
+}
+
+export interface FileManagerItem {
+  name: string;
+  relativePath: string;
+  type: "directory" | "file";
+  size: number;
+  modifiedAt: string;
+  extension: string;
+  isZip: boolean;
+  isEditable: boolean;
+  visibility: "PUBLIC" | "PRIVATE" | null;
+  effectiveVisibility: "PUBLIC" | "PRIVATE";
+  publicPath: string;
 }

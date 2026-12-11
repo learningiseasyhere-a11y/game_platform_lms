@@ -7,6 +7,8 @@ import { env } from "./core/config/env";
 import { desktopOnlyGate } from "./core/middleware/desktop-gate";
 import { errorHandler } from "./core/middleware/error-handler";
 import { buildApiRouter } from "./composition-root";
+import { fileManagerController } from "./modules/file-manager/file-manager-controller";
+import { fileManagerService } from "./modules/file-manager/file-manager-service";
 
 export function createApp(): express.Application {
   const app = express();
@@ -81,9 +83,32 @@ export function createApp(): express.Application {
     res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
   });
 
+  // Internal Nginx auth_request endpoint for storage visibility enforcement
+  app.get("/api/internal/storage-auth", (req, res) =>
+    fileManagerController.checkAccess(req, res)
+  );
+
+  const storageAccessGuard: express.RequestHandler = async (req, res, next) => {
+    try {
+      const sessionCookie = req.cookies?.[env.SESSION_COOKIE_NAME] as string | undefined;
+      const check = await fileManagerService.checkUrlAccess(req.originalUrl, sessionCookie);
+      if (!check.allowed) {
+        res.status(403).json({
+          success: false,
+          error: { code: "FORBIDDEN", message: check.reason || "Private file" },
+        });
+        return;
+      }
+      next();
+    } catch {
+      res.status(403).end();
+    }
+  };
+
   // Static educational activities storage (bucket style static file serving)
   app.use(
     "/activities-storage",
+    storageAccessGuard,
     (_req, res, next) => {
       res.setHeader("Access-Control-Allow-Origin", "*");
       res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
@@ -97,12 +122,25 @@ export function createApp(): express.Application {
   // Static carousel banners storage
   app.use(
     "/carousel-storage",
+    storageAccessGuard,
     (_req, res, next) => {
       res.setHeader("Access-Control-Allow-Origin", "*");
       res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
       next();
     },
     express.static(path.resolve(__dirname, "../storage/carousel"))
+  );
+
+  // General storage files (custom folders created in Admin File Manager)
+  app.use(
+    "/storage-files",
+    storageAccessGuard,
+    (_req, res, next) => {
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+      next();
+    },
+    express.static(path.resolve(__dirname, "../storage"))
   );
 
   // Desktop-only enforcement applied to all API v1 endpoints

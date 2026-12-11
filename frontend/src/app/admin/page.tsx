@@ -16,6 +16,7 @@ import { AdminReferralProgramTab } from "@/components/admin/AdminReferralProgram
 import { AdminSalesTab } from "@/components/admin/AdminSalesTab";
 import { AdminHelpdeskTab } from "@/components/admin/AdminHelpdeskTab";
 import { AdminCarouselTab } from "@/components/admin/AdminCarouselTab";
+import { AdminFileManagerTab } from "@/components/admin/AdminFileManagerTab";
 import { AdminSettingsTab } from "@/components/admin/AdminSettingsTab";
 import { useAdminConsole } from "@/components/admin/hooks/useAdminConsole";
 
@@ -216,6 +217,10 @@ export default function AdminDashboardPage() {
               onRefresh={fetchCarouselSlides}
               onActionMessage={setActionMessage}
             />
+          )}
+
+          {activeTab === "fileManager" && (
+            <AdminFileManagerTab onActionMessage={setActionMessage} />
           )}
 
           {activeTab === "settings" && (
