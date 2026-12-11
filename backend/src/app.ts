@@ -91,11 +91,13 @@ export function createApp(): express.Application {
   const storageAccessGuard: express.RequestHandler = async (req, res, next) => {
     try {
       const sessionCookie = req.cookies?.[env.SESSION_COOKIE_NAME] as string | undefined;
+      const storageTokenCookie = req.cookies?.lms_storage_token as string | undefined;
       const refererUrl = typeof req.headers.referer === "string" ? req.headers.referer : undefined;
       const check = await fileManagerService.checkUrlAccess(
         req.originalUrl,
         sessionCookie,
-        refererUrl
+        refererUrl,
+        storageTokenCookie
       );
       if (!check.allowed) {
         res.status(403).json({
@@ -103,6 +105,15 @@ export function createApp(): express.Application {
           error: { code: "FORBIDDEN", message: check.reason || "Private file" },
         });
         return;
+      }
+      if (check.matchedToken) {
+        res.cookie("lms_storage_token", check.matchedToken, {
+          path: "/",
+          httpOnly: true,
+          secure: env.COOKIE_SECURE,
+          sameSite: env.COOKIE_SECURE ? "none" : "lax",
+          maxAge: 24 * 60 * 60 * 1000,
+        });
       }
       next();
     } catch {

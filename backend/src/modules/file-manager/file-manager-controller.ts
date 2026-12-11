@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import fs from "fs/promises";
 import { z } from "zod";
 import { env } from "../../core/config/env";
 import { BadRequestError } from "../../core/errors/app-error";
@@ -245,13 +246,16 @@ export class FileManagerController {
   async createSignedLink(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const parsed = signedLinkSchema.parse(req.body);
+      const { relativePath, absolutePath } = fileManagerService.resolveSafePath(parsed.path);
+      const st = await fs.stat(absolutePath).catch(() => null);
       const { token, expiresAt } = fileManagerService.createSignedToken(
-        parsed.path,
+        relativePath,
         parsed.expiresInSeconds
       );
-      const publicPath = fileManagerService.toPublicPath(
-        fileManagerService.normalizeRelativePath(parsed.path)
-      );
+      let publicPath = fileManagerService.toPublicPath(relativePath);
+      if (st?.isDirectory() && !publicPath.endsWith("/")) {
+        publicPath += "/";
+      }
       res.status(200).json({
         success: true,
         data: {
@@ -273,13 +277,21 @@ export class FileManagerController {
         (typeof req.headers["x-original-uri"] === "string" ? req.headers["x-original-uri"] : "") ||
         (typeof req.query.uri === "string" ? req.query.uri : "");
       const sessionCookie = req.cookies?.[env.SESSION_COOKIE_NAME] as string | undefined;
+      const storageTokenCookie = req.cookies?.lms_storage_token as string | undefined;
       const refererUrl = typeof req.headers.referer === "string" ? req.headers.referer : undefined;
       const result = await fileManagerService.checkUrlAccess(
         originalUri,
         sessionCookie,
-        refererUrl
+        refererUrl,
+        storageTokenCookie
       );
       if (result.allowed) {
+        if (result.matchedToken) {
+          res.setHeader(
+            "X-Storage-Cookie",
+            `lms_storage_token=${encodeURIComponent(result.matchedToken)}; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=86400`
+          );
+        }
         res.status(200).end();
         return;
       }

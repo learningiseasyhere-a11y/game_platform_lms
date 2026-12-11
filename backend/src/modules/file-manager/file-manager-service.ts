@@ -604,8 +604,9 @@ class FileManagerService {
   async checkUrlAccess(
     urlPathWithQuery: string,
     sessionCookie?: string,
-    refererUrl?: string
-  ): Promise<{ allowed: boolean; reason?: string }> {
+    refererUrl?: string,
+    storageTokenCookie?: string
+  ): Promise<{ allowed: boolean; reason?: string; matchedToken?: string }> {
     const relPath = this.urlPathToRelativePath(urlPathWithQuery);
     if (relPath === null) {
       return { allowed: true };
@@ -622,8 +623,12 @@ class FileManagerService {
       const params = new URLSearchParams(urlPathWithQuery.slice(qIndex + 1));
       const accessToken = params.get("token");
       if (accessToken && this.verifySignedToken(accessToken, relPath)) {
-        return { allowed: true };
+        return { allowed: true, matchedToken: accessToken };
       }
+    }
+
+    if (storageTokenCookie && this.verifySignedToken(storageTokenCookie, relPath)) {
+      return { allowed: true };
     }
 
     // Allow sub-assets (images/JS/CSS) loaded by a page that itself was opened with a valid ?token=
@@ -633,7 +638,7 @@ class FileManagerService {
         const refParams = new URLSearchParams(refererUrl.slice(refQIndex + 1));
         const refToken = refParams.get("token");
         if (refToken && this.verifySignedToken(refToken, relPath)) {
-          return { allowed: true };
+          return { allowed: true, matchedToken: refToken };
         }
       }
     }
