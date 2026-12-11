@@ -1,6 +1,12 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import CodeMirror from "@uiw/react-codemirror";
+import { javascript } from "@codemirror/lang-javascript";
+import { html } from "@codemirror/lang-html";
+import { css } from "@codemirror/lang-css";
+import { json } from "@codemirror/lang-json";
+import { oneDark } from "@codemirror/theme-one-dark";
 import {
   api,
   API_BASE,
@@ -35,6 +41,26 @@ import {
 
 interface AdminFileManagerTabProps {
   onActionMessage: (msg: AdminActionMessage | null) => void;
+}
+
+function getEditorExtensions(ext: string) {
+  switch (ext.toLowerCase()) {
+    case ".js":
+    case ".mjs":
+    case ".cjs":
+      return [javascript({ jsx: true })];
+    case ".html":
+    case ".htm":
+    case ".xml":
+    case ".svg":
+      return [html()];
+    case ".css":
+      return [css()];
+    case ".json":
+      return [json()];
+    default:
+      return [];
+  }
 }
 
 function formatBytes(bytes: number): string {
@@ -98,6 +124,7 @@ export function AdminFileManagerTab({ onActionMessage }: AdminFileManagerTabProp
   const [editorContent, setEditorContent] = useState("");
   const [loadingEditor, setLoadingEditor] = useState(false);
   const [savingEditor, setSavingEditor] = useState(false);
+  const [editorDark, setEditorDark] = useState(true);
 
   // Private Signed Link Modal
   const [signedTarget, setSignedTarget] = useState<FileManagerItem | null>(null);
@@ -1264,6 +1291,13 @@ export function AdminFileManagerTab({ onActionMessage }: AdminFileManagerTabProp
               </div>
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
+                  onClick={() => setEditorDark((v) => !v)}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
+                >
+                  {editorDark ? "Light Theme" : "Dark Theme"}
+                </button>
+                <button
                   onClick={handleSaveEditor}
                   disabled={savingEditor || loadingEditor}
                   className="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
@@ -1289,12 +1323,16 @@ export function AdminFileManagerTab({ onActionMessage }: AdminFileManagerTabProp
                 <Loader2 className="w-5 h-5 animate-spin mr-2" /> Loading file content...
               </div>
             ) : (
-              <textarea
-                value={editorContent}
-                onChange={(e) => setEditorContent(e.target.value)}
-                spellCheck={false}
-                className="flex-1 w-full p-4 font-mono text-xs text-slate-900 bg-white focus:outline-none resize-none"
-              />
+              <div className="flex-1 min-h-0 overflow-hidden">
+                <CodeMirror
+                  value={editorContent}
+                  height="100%"
+                  theme={editorDark ? oneDark : "light"}
+                  extensions={getEditorExtensions(editorTarget.extension)}
+                  onChange={(value) => setEditorContent(value)}
+                  className="h-full text-xs [&_.cm-editor]:h-full [&_.cm-scroller]:overflow-auto"
+                />
+              </div>
             )}
           </div>
         </div>
