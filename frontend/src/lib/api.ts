@@ -1389,6 +1389,24 @@ export const api = {
       body: JSON.stringify({ path: dirPath, name }),
     }),
 
+  createAdminFile: (dirPath: string, name: string, content = "") =>
+    request<{ path: string }>("/file-manager/mkfile", {
+      method: "POST",
+      body: JSON.stringify({ path: dirPath, name, content }),
+    }),
+
+  moveAdminFileItems: (paths: string[], destinationDir: string) =>
+    request<{ moved: string[] }>("/file-manager/move", {
+      method: "POST",
+      body: JSON.stringify({ paths, destinationDir }),
+    }),
+
+  zipAdminFileItems: (paths: string[], targetDir: string, archiveName: string) =>
+    request<{ zipPath: string; size: number }>("/file-manager/zip", {
+      method: "POST",
+      body: JSON.stringify({ paths, targetDir, archiveName }),
+    }),
+
   renameAdminFileItem: (itemPath: string, newName: string) =>
     request<{ path: string }>("/file-manager/rename", {
       method: "POST",

@@ -91,7 +91,12 @@ export function createApp(): express.Application {
   const storageAccessGuard: express.RequestHandler = async (req, res, next) => {
     try {
       const sessionCookie = req.cookies?.[env.SESSION_COOKIE_NAME] as string | undefined;
-      const check = await fileManagerService.checkUrlAccess(req.originalUrl, sessionCookie);
+      const refererUrl = typeof req.headers.referer === "string" ? req.headers.referer : undefined;
+      const check = await fileManagerService.checkUrlAccess(
+        req.originalUrl,
+        sessionCookie,
+        refererUrl
+      );
       if (!check.allowed) {
         res.status(403).json({
           success: false,

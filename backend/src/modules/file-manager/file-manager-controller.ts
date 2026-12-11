@@ -9,6 +9,23 @@ const mkdirSchema = z.object({
   name: z.string().min(1).max(150),
 });
 
+const mkfileSchema = z.object({
+  path: z.string().optional().default(""),
+  name: z.string().min(1).max(150),
+  content: z.string().optional().default(""),
+});
+
+const moveSchema = z.object({
+  paths: z.array(z.string().min(1)).min(1),
+  destinationDir: z.string().optional().default(""),
+});
+
+const zipSchema = z.object({
+  paths: z.array(z.string().min(1)).min(1),
+  targetDir: z.string().optional().default(""),
+  archiveName: z.string().min(1).max(150),
+});
+
 const renameSchema = z.object({
   path: z.string().min(1),
   newName: z.string().min(1).max(150),
@@ -72,6 +89,56 @@ export class FileManagerController {
         success: true,
         message: "Folder created",
         data: { path: createdPath },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async mkfile(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const parsed = mkfileSchema.parse(req.body);
+      const createdPath = await fileManagerService.createFile(
+        parsed.path,
+        parsed.name,
+        parsed.content
+      );
+      res.status(201).json({
+        success: true,
+        message: "File created",
+        data: { path: createdPath },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async move(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const parsed = moveSchema.parse(req.body);
+      const result = await fileManagerService.moveItems(parsed.paths, parsed.destinationDir);
+      res.status(200).json({
+        success: true,
+        message: `Moved ${result.moved.length} item(s)`,
+        data: result,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async zip(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const parsed = zipSchema.parse(req.body);
+      const result = await fileManagerService.zipItems(
+        parsed.paths,
+        parsed.targetDir,
+        parsed.archiveName
+      );
+      res.status(201).json({
+        success: true,
+        message: `Created ${result.zipPath}`,
+        data: result,
       });
     } catch (err) {
       next(err);
@@ -206,7 +273,12 @@ export class FileManagerController {
         (typeof req.headers["x-original-uri"] === "string" ? req.headers["x-original-uri"] : "") ||
         (typeof req.query.uri === "string" ? req.query.uri : "");
       const sessionCookie = req.cookies?.[env.SESSION_COOKIE_NAME] as string | undefined;
-      const result = await fileManagerService.checkUrlAccess(originalUri, sessionCookie);
+      const refererUrl = typeof req.headers.referer === "string" ? req.headers.referer : undefined;
+      const result = await fileManagerService.checkUrlAccess(
+        originalUri,
+        sessionCookie,
+        refererUrl
+      );
       if (result.allowed) {
         res.status(200).end();
         return;

@@ -31,6 +31,15 @@ router.post(
 router.post("/mkdir", requireAuth, requireAdmin, (req, res, next) =>
   fileManagerController.mkdir(req, res, next)
 );
+router.post("/mkfile", requireAuth, requireAdmin, (req, res, next) =>
+  fileManagerController.mkfile(req, res, next)
+);
+router.post("/move", requireAuth, requireAdmin, (req, res, next) =>
+  fileManagerController.move(req, res, next)
+);
+router.post("/zip", requireAuth, requireAdmin, (req, res, next) =>
+  fileManagerController.zip(req, res, next)
+);
 router.post("/rename", requireAuth, requireAdmin, (req, res, next) =>
   fileManagerController.rename(req, res, next)
 );

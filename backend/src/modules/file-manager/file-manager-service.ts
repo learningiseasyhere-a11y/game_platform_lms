@@ -261,6 +261,103 @@ class FileManagerService {
     return { uploaded };
   }
 
+  async createFile(parentRelPath: string, fileName: string, content = ""): Promise<string> {
+    await this.ensureStorageDirs();
+    const cleanName = this.validateItemName(fileName);
+    const { relativePath, absolutePath } = this.resolveSafePath(parentRelPath);
+    const targetRel = relativePath ? `${relativePath}/${cleanName}` : cleanName;
+    const targetAbs = path.join(absolutePath, cleanName);
+    if (fssync.existsSync(targetAbs)) {
+      throw new BadRequestError(`"${cleanName}" already exists`);
+    }
+    await fs.writeFile(targetAbs, content, "utf8");
+    await fs.chmod(targetAbs, 0o644).catch(() => {});
+    return targetRel;
+  }
+
+  async moveItems(sourcePaths: string[], destinationDirRel: string): Promise<{ moved: string[] }> {
+    await this.ensureStorageDirs();
+    const { relativePath: destDirRel, absolutePath: destDirAbs } =
+      this.resolveSafePath(destinationDirRel);
+    const destStat = await fs.stat(destDirAbs).catch(() => null);
+    if (!destStat || !destStat.isDirectory()) {
+      throw new BadRequestError("Destination folder does not exist");
+    }
+
+    await this.ensureTable();
+    const moved: string[] = [];
+
+    for (const rawSrc of sourcePaths) {
+      const { relativePath: srcRel, absolutePath: srcAbs } = this.resolveSafePath(rawSrc);
+      if (!srcRel) {
+        throw new BadRequestError("Cannot move root storage directory");
+      }
+      if (!fssync.existsSync(srcAbs)) {
+        throw new NotFoundError(`Source not found: ${srcRel}`);
+      }
+      if (destDirRel === srcRel || destDirRel.startsWith(`${srcRel}/`)) {
+        throw new BadRequestError(`Cannot move "${srcRel}" inside itself`);
+      }
+
+      const baseName = path.posix.basename(srcRel);
+      const nextRel = destDirRel ? `${destDirRel}/${baseName}` : baseName;
+      const nextAbs = path.resolve(STORAGE_ROOT, nextRel);
+
+      if (srcAbs === nextAbs) continue;
+      if (fssync.existsSync(nextAbs)) {
+        throw new BadRequestError(`"${baseName}" already exists in destination`);
+      }
+
+      await fs.rename(srcAbs, nextAbs);
+      await pool.query(
+        `UPDATE storage_access_rules
+         SET relative_path = CONCAT(?, SUBSTRING(relative_path, ?))
+         WHERE relative_path = ? OR relative_path LIKE ?`,
+        [nextRel, srcRel.length + 1, srcRel, `${srcRel}/%`]
+      );
+      moved.push(nextRel);
+    }
+
+    await cacheInvalidate(VISIBILITY_CACHE_KEY);
+    return { moved };
+  }
+
+  async zipItems(
+    sourcePaths: string[],
+    targetDirRel: string,
+    archiveName: string
+  ): Promise<{ zipPath: string; size: number }> {
+    await this.ensureStorageDirs();
+    let cleanZip = this.validateItemName(archiveName);
+    if (!cleanZip.toLowerCase().endsWith(".zip")) {
+      cleanZip += ".zip";
+    }
+
+    const { relativePath: destDirRel, absolutePath: destDirAbs } = this.resolveSafePath(targetDirRel);
+    await fs.mkdir(destDirAbs, { recursive: true });
+    const zipAbs = path.join(destDirAbs, cleanZip);
+    const zipRel = destDirRel ? `${destDirRel}/${cleanZip}` : cleanZip;
+
+    const zip = new AdmZip();
+    for (const rawSrc of sourcePaths) {
+      const { relativePath: srcRel, absolutePath: srcAbs } = this.resolveSafePath(rawSrc);
+      if (!srcRel) continue;
+      const st = await fs.stat(srcAbs).catch(() => null);
+      if (!st) continue;
+      const baseName = path.posix.basename(srcRel);
+      if (st.isDirectory()) {
+        zip.addLocalFolder(srcAbs, baseName);
+      } else {
+        zip.addLocalFile(srcAbs);
+      }
+    }
+
+    zip.writeZip(zipAbs);
+    await fs.chmod(zipAbs, 0o644).catch(() => {});
+    const st = await fs.stat(zipAbs);
+    return { zipPath: zipRel, size: st.size };
+  }
+
   async renameItem(relPath: string, newName: string): Promise<string> {
     const cleanNew = this.validateItemName(newName);
     const { relativePath, absolutePath } = this.resolveSafePath(relPath);
@@ -481,7 +578,7 @@ class FileManagerService {
     }
   }
 
-  async isAdminSessionToken(rawSessionToken?: string): Promise<boolean> {
+  async isActiveUserSessionToken(rawSessionToken?: string): Promise<boolean> {
     if (!rawSessionToken) return false;
     try {
       const hashedSid = hashToken(rawSessionToken);
@@ -490,7 +587,6 @@ class FileManagerService {
         .select({
           expiresAt: sessions.expires_at,
           revokedAt: sessions.revoked_at,
-          role: users.role,
           isActive: users.is_active,
         })
         .from(sessions)
@@ -499,7 +595,7 @@ class FileManagerService {
         .limit(1);
 
       if (!row || row.revokedAt || new Date() > row.expiresAt) return false;
-      return row.isActive && row.role === "ADMIN";
+      return Boolean(row.isActive);
     } catch {
       return false;
     }
@@ -507,7 +603,8 @@ class FileManagerService {
 
   async checkUrlAccess(
     urlPathWithQuery: string,
-    sessionCookie?: string
+    sessionCookie?: string,
+    refererUrl?: string
   ): Promise<{ allowed: boolean; reason?: string }> {
     const relPath = this.urlPathToRelativePath(urlPathWithQuery);
     if (relPath === null) {
@@ -529,7 +626,20 @@ class FileManagerService {
       }
     }
 
-    if (await this.isAdminSessionToken(sessionCookie)) {
+    // Allow sub-assets (images/JS/CSS) loaded by a page that itself was opened with a valid ?token=
+    if (refererUrl) {
+      const refQIndex = refererUrl.indexOf("?");
+      if (refQIndex !== -1) {
+        const refParams = new URLSearchParams(refererUrl.slice(refQIndex + 1));
+        const refToken = refParams.get("token");
+        if (refToken && this.verifySignedToken(refToken, relPath)) {
+          return { allowed: true };
+        }
+      }
+    }
+
+    // Allow authenticated LMS students & admins playing inside the platform
+    if (await this.isActiveUserSessionToken(sessionCookie)) {
       return { allowed: true };
     }
 
