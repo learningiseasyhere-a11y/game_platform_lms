@@ -8,9 +8,13 @@ import {
   CopyObjectCommand,
   HeadObjectCommand,
 } from "@aws-sdk/client-s3";
+import dns from "dns";
 import path from "path";
 import { Readable } from "stream";
 import { env } from "../config/env";
+
+// Force IPv4 first so R2 API tokens with IPv4-only Client IP Filtering don't fail over VPS IPv6
+dns.setDefaultResultOrder("ipv4first");
 
 let client: S3Client | null = null;
 
