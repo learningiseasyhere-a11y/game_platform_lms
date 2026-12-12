@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import fs from "fs/promises";
 import { z } from "zod";
 import { env } from "../../core/config/env";
+import { isR2Enabled, r2HeadObject } from "../../core/storage/r2-client";
 import { BadRequestError } from "../../core/errors/app-error";
 import { fileManagerService } from "./file-manager-service";
 
@@ -222,8 +223,14 @@ export class FileManagerController {
   async download(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const pathParam = typeof req.query.path === "string" ? req.query.path : "";
-      const { absolutePath } = fileManagerService.resolveSafePath(pathParam);
-      res.download(absolutePath);
+      const data = await fileManagerService.getDownloadData(pathParam);
+      if (data.mode === "r2") {
+        res.setHeader("Content-Type", data.contentType);
+        res.setHeader("Content-Disposition", `attachment; filename="${data.fileName}"`);
+        res.send(data.buffer);
+        return;
+      }
+      res.download(data.absolutePath);
     } catch (err) {
       next(err);
     }
@@ -246,14 +253,22 @@ export class FileManagerController {
   async createSignedLink(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const parsed = signedLinkSchema.parse(req.body);
-      const { relativePath, absolutePath } = fileManagerService.resolveSafePath(parsed.path);
-      const st = await fs.stat(absolutePath).catch(() => null);
+      const relativePath = fileManagerService.normalizeRelativePath(parsed.path);
+      let isDir = false;
+      if (isR2Enabled()) {
+        const head = await r2HeadObject(relativePath);
+        isDir = !head;
+      } else {
+        const { absolutePath } = fileManagerService.resolveSafePath(relativePath);
+        const st = await fs.stat(absolutePath).catch(() => null);
+        isDir = Boolean(st?.isDirectory());
+      }
       const { token, expiresAt } = fileManagerService.createSignedToken(
         relativePath,
         parsed.expiresInSeconds
       );
       let publicPath = fileManagerService.toPublicPath(relativePath);
-      if (st?.isDirectory() && !publicPath.endsWith("/")) {
+      if (isDir && !publicPath.endsWith("/")) {
         publicPath += "/";
       }
       res.status(200).json({

@@ -63,6 +63,9 @@ function getEditorExtensions(ext: string) {
   }
 }
 
+const toFullUrl = (p: string) =>
+  p.startsWith("http://") || p.startsWith("https://") ? p : `${BACKEND_BASE_URL}${p}`;
+
 function formatBytes(bytes: number): string {
   if (!bytes) return "0 B";
   const units = ["B", "KB", "MB", "GB"];
@@ -379,7 +382,7 @@ export function AdminFileManagerTab({ onActionMessage }: AdminFileManagerTabProp
 
   const handleCopyOrGenerateLink = async (item: FileManagerItem) => {
     if (item.effectiveVisibility === "PUBLIC") {
-      const fullUrl = `${BACKEND_BASE_URL}${item.publicPath}`;
+      const fullUrl = toFullUrl(item.publicPath);
       await navigator.clipboard.writeText(fullUrl);
       onActionMessage({ type: "success", text: `Copied public URL: ${fullUrl}` });
       return;
@@ -391,7 +394,7 @@ export function AdminFileManagerTab({ onActionMessage }: AdminFileManagerTabProp
     const res = await api.createAdminSignedFileLink(item.relativePath, signedExpiry);
     setGeneratingLink(false);
     if (res.success && res.data) {
-      setSignedUrl(`${BACKEND_BASE_URL}${res.data.signedPath}`);
+      setSignedUrl(toFullUrl(res.data.signedPath));
       setSignedExpiresAt(res.data.expiresAt);
     }
   };
@@ -403,7 +406,7 @@ export function AdminFileManagerTab({ onActionMessage }: AdminFileManagerTabProp
     const res = await api.createAdminSignedFileLink(signedTarget.relativePath, seconds);
     setGeneratingLink(false);
     if (res.success && res.data) {
-      setSignedUrl(`${BACKEND_BASE_URL}${res.data.signedPath}`);
+      setSignedUrl(toFullUrl(res.data.signedPath));
       setSignedExpiresAt(res.data.expiresAt);
     }
   };

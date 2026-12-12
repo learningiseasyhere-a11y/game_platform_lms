@@ -21,6 +21,17 @@ const envSchema = z.object({
   REDIS_URL: z.string().default("").transform((v) => v.trim()),
   CACHE_TTL_SECONDS: z.coerce.number().min(10).max(3600).default(300),
 
+  // Cloudflare R2 Object Storage (optional: when enabled, File Manager & assets use R2)
+  R2_ENABLED: z
+    .string()
+    .default("false")
+    .transform((val) => val === "true"),
+  R2_ACCOUNT_ID: z.string().default("").transform((v) => v.trim()),
+  R2_ACCESS_KEY_ID: z.string().default("").transform((v) => v.trim()),
+  R2_SECRET_ACCESS_KEY: z.string().default("").transform((v) => v.trim()),
+  R2_BUCKET_NAME: z.string().default("").transform((v) => v.trim()),
+  R2_PUBLIC_BASE_URL: z.string().default("").transform((v) => v.trim().replace(/\/+$/, "")),
+
   // Security Pepper & Cookies
   SERVER_PEPPER: z
     .string()

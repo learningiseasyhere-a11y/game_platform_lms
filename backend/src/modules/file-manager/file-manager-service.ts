@@ -9,10 +9,22 @@ import { sessions, users } from "../../core/database/schema/index";
 import { env } from "../../core/config/env";
 import { cacheGetOrSet, cacheInvalidate } from "../../core/cache/redis";
 import { hashToken } from "../../core/security/tokens";
-import { BadRequestError, ForbiddenError, NotFoundError } from "../../core/errors/app-error";
+import {
+  isR2Enabled,
+  r2PutObject,
+  r2GetObjectBuffer,
+  r2HeadObject,
+  r2ListDirectory,
+  r2ListKeys,
+  r2CopyObject,
+  r2DeleteObject,
+  r2DeletePrefix,
+} from "../../core/storage/r2-client";
+import { BadRequestError, NotFoundError } from "../../core/errors/app-error";
 
 export const STORAGE_ROOT = path.resolve(__dirname, "../../../storage");
 const VISIBILITY_CACHE_KEY = "lms:cache:fm:visibility";
+const R2_VISIBILITY_KEY = ".lms-visibility.json";
 const MAX_EDITABLE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 const EDITABLE_EXTENSIONS = new Set([
@@ -54,6 +66,7 @@ class FileManagerService {
   private tableEnsured = false;
 
   async ensureStorageDirs(): Promise<void> {
+    if (isR2Enabled()) return;
     await fs.mkdir(path.join(STORAGE_ROOT, "activities"), { recursive: true });
     await fs.mkdir(path.join(STORAGE_ROOT, "carousel"), { recursive: true });
   }
@@ -68,6 +81,19 @@ class FileManagerService {
       )
     `);
     this.tableEnsured = true;
+  }
+
+  private async syncVisibilityToR2(): Promise<void> {
+    if (!isR2Enabled()) return;
+    await cacheInvalidate(VISIBILITY_CACHE_KEY);
+    const map = await this.getVisibilityMap();
+    await r2PutObject(
+      R2_VISIBILITY_KEY,
+      JSON.stringify(map),
+      "application/json; charset=utf-8"
+    ).catch((err) => {
+      console.warn("⚠️ Failed to sync .lms-visibility.json to R2:", err?.message || err);
+    });
   }
 
   normalizeRelativePath(inputPath?: string): string {
@@ -105,6 +131,9 @@ class FileManagerService {
   }
 
   toPublicPath(relativePath: string): string {
+    if (isR2Enabled() && env.R2_PUBLIC_BASE_URL) {
+      return relativePath ? `${env.R2_PUBLIC_BASE_URL}/${relativePath}` : `${env.R2_PUBLIC_BASE_URL}/`;
+    }
     if (!relativePath) return "/storage-files/";
     if (relativePath === "activities" || relativePath.startsWith("activities/")) {
       const sub = relativePath.slice("activities".length);
@@ -127,6 +156,9 @@ class FileManagerService {
     }
     if (clean.startsWith("/storage-files/")) {
       return this.normalizeRelativePath(clean.slice("/storage-files/".length));
+    }
+    if (isR2Enabled()) {
+      return this.normalizeRelativePath(clean);
     }
     return null;
   }
@@ -170,47 +202,95 @@ class FileManagerService {
     breadcrumbs: { name: string; path: string }[];
     items: FileManagerItem[];
   }> {
-    await this.ensureStorageDirs();
-    const { relativePath, absolutePath } = this.resolveSafePath(rawPath);
-
-    let stat;
-    try {
-      stat = await fs.stat(absolutePath);
-    } catch {
-      throw new NotFoundError("Directory not found");
-    }
-    if (!stat.isDirectory()) {
-      throw new BadRequestError("Target path is not a directory");
-    }
-
-    const entries = await fs.readdir(absolutePath, { withFileTypes: true });
+    const relativePath = this.normalizeRelativePath(rawPath);
     const rules = await this.getVisibilityMap();
-
     const items: FileManagerItem[] = [];
-    for (const entry of entries) {
-      if (entry.name.startsWith(".")) continue;
-      const itemRel = relativePath ? `${relativePath}/${entry.name}` : entry.name;
-      const itemAbs = path.join(absolutePath, entry.name);
-      try {
-        const st = await fs.stat(itemAbs);
-        const isDir = entry.isDirectory();
-        const ext = isDir ? "" : path.extname(entry.name).toLowerCase();
+
+    if (isR2Enabled()) {
+      const prefix = relativePath ? `${relativePath}/` : "";
+      const { folders, files } = await r2ListDirectory(prefix);
+
+      if (!relativePath) {
+        if (!folders.includes("activities")) folders.push("activities");
+        if (!folders.includes("carousel")) folders.push("carousel");
+      }
+
+      for (const folderName of folders) {
+        const itemRel = relativePath ? `${relativePath}/${folderName}` : folderName;
         const vis = this.resolveEffectiveVisibility(itemRel, rules);
         items.push({
-          name: entry.name,
+          name: folderName,
           relativePath: itemRel,
-          type: isDir ? "directory" : "file",
-          size: isDir ? 0 : st.size,
-          modifiedAt: st.mtime.toISOString(),
-          extension: ext,
-          isZip: !isDir && ext === ".zip",
-          isEditable: !isDir && EDITABLE_EXTENSIONS.has(ext) && st.size <= MAX_EDITABLE_BYTES,
+          type: "directory",
+          size: 0,
+          modifiedAt: new Date().toISOString(),
+          extension: "",
+          isZip: false,
+          isEditable: false,
           visibility: vis.direct,
           effectiveVisibility: vis.effective,
-          publicPath: this.toPublicPath(itemRel) + (isDir ? "/" : ""),
+          publicPath: `${this.toPublicPath(itemRel).replace(/\/+$/, "")}/`,
         });
+      }
+
+      for (const file of files) {
+        const itemRel = file.key;
+        const ext = path.extname(file.name).toLowerCase();
+        const vis = this.resolveEffectiveVisibility(itemRel, rules);
+        items.push({
+          name: file.name,
+          relativePath: itemRel,
+          type: "file",
+          size: file.size,
+          modifiedAt: file.lastModified.toISOString(),
+          extension: ext,
+          isZip: ext === ".zip",
+          isEditable: EDITABLE_EXTENSIONS.has(ext) && file.size <= MAX_EDITABLE_BYTES,
+          visibility: vis.direct,
+          effectiveVisibility: vis.effective,
+          publicPath: this.toPublicPath(itemRel),
+        });
+      }
+    } else {
+      await this.ensureStorageDirs();
+      const { absolutePath } = this.resolveSafePath(relativePath);
+
+      let stat;
+      try {
+        stat = await fs.stat(absolutePath);
       } catch {
-        // Skip unreadable entries
+        throw new NotFoundError("Directory not found");
+      }
+      if (!stat.isDirectory()) {
+        throw new BadRequestError("Target path is not a directory");
+      }
+
+      const entries = await fs.readdir(absolutePath, { withFileTypes: true });
+      for (const entry of entries) {
+        if (entry.name.startsWith(".")) continue;
+        const itemRel = relativePath ? `${relativePath}/${entry.name}` : entry.name;
+        const itemAbs = path.join(absolutePath, entry.name);
+        try {
+          const st = await fs.stat(itemAbs);
+          const isDir = entry.isDirectory();
+          const ext = isDir ? "" : path.extname(entry.name).toLowerCase();
+          const vis = this.resolveEffectiveVisibility(itemRel, rules);
+          items.push({
+            name: entry.name,
+            relativePath: itemRel,
+            type: isDir ? "directory" : "file",
+            size: isDir ? 0 : st.size,
+            modifiedAt: st.mtime.toISOString(),
+            extension: ext,
+            isZip: !isDir && ext === ".zip",
+            isEditable: !isDir && EDITABLE_EXTENSIONS.has(ext) && st.size <= MAX_EDITABLE_BYTES,
+            visibility: vis.direct,
+            effectiveVisibility: vis.effective,
+            publicPath: this.toPublicPath(itemRel) + (isDir ? "/" : ""),
+          });
+        } catch {
+          // Skip unreadable entries
+        }
       }
     }
 
@@ -220,7 +300,7 @@ class FileManagerService {
     });
 
     const parts = relativePath ? relativePath.split("/") : [];
-    const breadcrumbs = [{ name: "storage", path: "" }];
+    const breadcrumbs = [{ name: isR2Enabled() ? "r2-bucket" : "storage", path: "" }];
     parts.forEach((part, idx) => {
       breadcrumbs.push({
         name: part,
@@ -232,12 +312,43 @@ class FileManagerService {
   }
 
   async createDirectory(parentRelPath: string, folderName: string): Promise<string> {
-    await this.ensureStorageDirs();
     const cleanName = this.validateItemName(folderName);
-    const { relativePath, absolutePath } = this.resolveSafePath(parentRelPath);
+    const relativePath = this.normalizeRelativePath(parentRelPath);
     const targetRel = relativePath ? `${relativePath}/${cleanName}` : cleanName;
+
+    if (isR2Enabled()) {
+      await r2PutObject(`${targetRel}/.keep`, "", "text/plain");
+      return targetRel;
+    }
+
+    await this.ensureStorageDirs();
+    const { absolutePath } = this.resolveSafePath(relativePath);
+    await fs.mkdir(path.join(absolutePath, cleanName), { recursive: true });
+    return targetRel;
+  }
+
+  async createFile(parentRelPath: string, fileName: string, content = ""): Promise<string> {
+    const cleanName = this.validateItemName(fileName);
+    const relativePath = this.normalizeRelativePath(parentRelPath);
+    const targetRel = relativePath ? `${relativePath}/${cleanName}` : cleanName;
+
+    if (isR2Enabled()) {
+      const existing = await r2HeadObject(targetRel);
+      if (existing) {
+        throw new BadRequestError(`"${cleanName}" already exists`);
+      }
+      await r2PutObject(targetRel, content);
+      return targetRel;
+    }
+
+    await this.ensureStorageDirs();
+    const { absolutePath } = this.resolveSafePath(relativePath);
     const targetAbs = path.join(absolutePath, cleanName);
-    await fs.mkdir(targetAbs, { recursive: true });
+    if (fssync.existsSync(targetAbs)) {
+      throw new BadRequestError(`"${cleanName}" already exists`);
+    }
+    await fs.writeFile(targetAbs, content, "utf8");
+    await fs.chmod(targetAbs, 0o644).catch(() => {});
     return targetRel;
   }
 
@@ -245,11 +356,25 @@ class FileManagerService {
     targetDirRel: string,
     files: Express.Multer.File[]
   ): Promise<{ uploaded: string[] }> {
+    const relativePath = this.normalizeRelativePath(targetDirRel);
+    const uploaded: string[] = [];
+
+    if (isR2Enabled()) {
+      for (const file of files) {
+        const safeName = this.validateItemName(path.basename(file.originalname));
+        const destKey = relativePath ? `${relativePath}/${safeName}` : safeName;
+        const stream = fssync.createReadStream(file.path);
+        await r2PutObject(destKey, stream);
+        await fs.unlink(file.path).catch(() => {});
+        uploaded.push(destKey);
+      }
+      return { uploaded };
+    }
+
     await this.ensureStorageDirs();
-    const { relativePath, absolutePath } = this.resolveSafePath(targetDirRel);
+    const { absolutePath } = this.resolveSafePath(relativePath);
     await fs.mkdir(absolutePath, { recursive: true });
 
-    const uploaded: string[] = [];
     for (const file of files) {
       const safeName = this.validateItemName(path.basename(file.originalname));
       const destAbs = path.join(absolutePath, safeName);
@@ -261,39 +386,43 @@ class FileManagerService {
     return { uploaded };
   }
 
-  async createFile(parentRelPath: string, fileName: string, content = ""): Promise<string> {
-    await this.ensureStorageDirs();
-    const cleanName = this.validateItemName(fileName);
-    const { relativePath, absolutePath } = this.resolveSafePath(parentRelPath);
-    const targetRel = relativePath ? `${relativePath}/${cleanName}` : cleanName;
-    const targetAbs = path.join(absolutePath, cleanName);
-    if (fssync.existsSync(targetAbs)) {
-      throw new BadRequestError(`"${cleanName}" already exists`);
+  private async r2MovePrefixOrObject(srcRel: string, nextRel: string): Promise<void> {
+    const head = await r2HeadObject(srcRel);
+    if (head) {
+      await r2CopyObject(srcRel, nextRel);
+      await r2DeleteObject(srcRel);
+      return;
     }
-    await fs.writeFile(targetAbs, content, "utf8");
-    await fs.chmod(targetAbs, 0o644).catch(() => {});
-    return targetRel;
+    const keys = await r2ListKeys(`${srcRel}/`);
+    if (keys.length === 0) {
+      throw new NotFoundError(`Source not found: ${srcRel}`);
+    }
+    for (const item of keys) {
+      const destKey = `${nextRel}${item.key.slice(srcRel.length)}`;
+      await r2CopyObject(item.key, destKey);
+    }
+    await r2DeletePrefix(`${srcRel}/`);
   }
 
   async moveItems(sourcePaths: string[], destinationDirRel: string): Promise<{ moved: string[] }> {
-    await this.ensureStorageDirs();
-    const { relativePath: destDirRel, absolutePath: destDirAbs } =
-      this.resolveSafePath(destinationDirRel);
-    const destStat = await fs.stat(destDirAbs).catch(() => null);
-    if (!destStat || !destStat.isDirectory()) {
-      throw new BadRequestError("Destination folder does not exist");
+    const destDirRel = this.normalizeRelativePath(destinationDirRel);
+
+    if (!isR2Enabled()) {
+      await this.ensureStorageDirs();
+      const { absolutePath: destDirAbs } = this.resolveSafePath(destDirRel);
+      const destStat = await fs.stat(destDirAbs).catch(() => null);
+      if (!destStat || !destStat.isDirectory()) {
+        throw new BadRequestError("Destination folder does not exist");
+      }
     }
 
     await this.ensureTable();
     const moved: string[] = [];
 
     for (const rawSrc of sourcePaths) {
-      const { relativePath: srcRel, absolutePath: srcAbs } = this.resolveSafePath(rawSrc);
+      const srcRel = this.normalizeRelativePath(rawSrc);
       if (!srcRel) {
         throw new BadRequestError("Cannot move root storage directory");
-      }
-      if (!fssync.existsSync(srcAbs)) {
-        throw new NotFoundError(`Source not found: ${srcRel}`);
       }
       if (destDirRel === srcRel || destDirRel.startsWith(`${srcRel}/`)) {
         throw new BadRequestError(`Cannot move "${srcRel}" inside itself`);
@@ -301,14 +430,22 @@ class FileManagerService {
 
       const baseName = path.posix.basename(srcRel);
       const nextRel = destDirRel ? `${destDirRel}/${baseName}` : baseName;
-      const nextAbs = path.resolve(STORAGE_ROOT, nextRel);
+      if (srcRel === nextRel) continue;
 
-      if (srcAbs === nextAbs) continue;
-      if (fssync.existsSync(nextAbs)) {
-        throw new BadRequestError(`"${baseName}" already exists in destination`);
+      if (isR2Enabled()) {
+        await this.r2MovePrefixOrObject(srcRel, nextRel);
+      } else {
+        const { absolutePath: srcAbs } = this.resolveSafePath(srcRel);
+        if (!fssync.existsSync(srcAbs)) {
+          throw new NotFoundError(`Source not found: ${srcRel}`);
+        }
+        const nextAbs = path.resolve(STORAGE_ROOT, nextRel);
+        if (fssync.existsSync(nextAbs)) {
+          throw new BadRequestError(`"${baseName}" already exists in destination`);
+        }
+        await fs.rename(srcAbs, nextAbs);
       }
 
-      await fs.rename(srcAbs, nextAbs);
       await pool.query(
         `UPDATE storage_access_rules
          SET relative_path = CONCAT(?, SUBSTRING(relative_path, ?))
@@ -319,6 +456,7 @@ class FileManagerService {
     }
 
     await cacheInvalidate(VISIBILITY_CACHE_KEY);
+    await this.syncVisibilityToR2();
     return { moved };
   }
 
@@ -327,18 +465,44 @@ class FileManagerService {
     targetDirRel: string,
     archiveName: string
   ): Promise<{ zipPath: string; size: number }> {
-    await this.ensureStorageDirs();
     let cleanZip = this.validateItemName(archiveName);
     if (!cleanZip.toLowerCase().endsWith(".zip")) {
       cleanZip += ".zip";
     }
 
-    const { relativePath: destDirRel, absolutePath: destDirAbs } = this.resolveSafePath(targetDirRel);
+    const destDirRel = this.normalizeRelativePath(targetDirRel);
+    const zipRel = destDirRel ? `${destDirRel}/${cleanZip}` : cleanZip;
+    const zip = new AdmZip();
+
+    if (isR2Enabled()) {
+      for (const rawSrc of sourcePaths) {
+        const srcRel = this.normalizeRelativePath(rawSrc);
+        if (!srcRel) continue;
+        const head = await r2HeadObject(srcRel);
+        if (head) {
+          const { buffer } = await r2GetObjectBuffer(srcRel);
+          zip.addFile(path.posix.basename(srcRel), buffer);
+        } else {
+          const baseName = path.posix.basename(srcRel);
+          const keys = await r2ListKeys(`${srcRel}/`);
+          for (const item of keys) {
+            if (item.key.endsWith("/.keep")) continue;
+            const { buffer } = await r2GetObjectBuffer(item.key);
+            const relInside = item.key.slice(srcRel.length + 1);
+            if (relInside) zip.addFile(`${baseName}/${relInside}`, buffer);
+          }
+        }
+      }
+      const zipBuf = zip.toBuffer();
+      await r2PutObject(zipRel, zipBuf, "application/zip");
+      return { zipPath: zipRel, size: zipBuf.length };
+    }
+
+    await this.ensureStorageDirs();
+    const { absolutePath: destDirAbs } = this.resolveSafePath(destDirRel);
     await fs.mkdir(destDirAbs, { recursive: true });
     const zipAbs = path.join(destDirAbs, cleanZip);
-    const zipRel = destDirRel ? `${destDirRel}/${cleanZip}` : cleanZip;
 
-    const zip = new AdmZip();
     for (const rawSrc of sourcePaths) {
       const { relativePath: srcRel, absolutePath: srcAbs } = this.resolveSafePath(rawSrc);
       if (!srcRel) continue;
@@ -360,20 +524,24 @@ class FileManagerService {
 
   async renameItem(relPath: string, newName: string): Promise<string> {
     const cleanNew = this.validateItemName(newName);
-    const { relativePath, absolutePath } = this.resolveSafePath(relPath);
+    const relativePath = this.normalizeRelativePath(relPath);
     if (!relativePath) {
       throw new BadRequestError("Cannot rename root storage directory");
     }
 
     const parentRel = path.posix.dirname(relativePath);
     const nextRel = parentRel === "." ? cleanNew : `${parentRel}/${cleanNew}`;
-    const nextAbs = path.resolve(STORAGE_ROOT, nextRel);
 
-    if (fssync.existsSync(nextAbs)) {
-      throw new BadRequestError(`"${cleanNew}" already exists`);
+    if (isR2Enabled()) {
+      await this.r2MovePrefixOrObject(relativePath, nextRel);
+    } else {
+      const { absolutePath } = this.resolveSafePath(relativePath);
+      const nextAbs = path.resolve(STORAGE_ROOT, nextRel);
+      if (fssync.existsSync(nextAbs)) {
+        throw new BadRequestError(`"${cleanNew}" already exists`);
+      }
+      await fs.rename(absolutePath, nextAbs);
     }
-
-    await fs.rename(absolutePath, nextAbs);
 
     await this.ensureTable();
     await pool.query(
@@ -383,17 +551,24 @@ class FileManagerService {
       [nextRel, relativePath.length + 1, relativePath, `${relativePath}/%`]
     );
     await cacheInvalidate(VISIBILITY_CACHE_KEY);
+    await this.syncVisibilityToR2();
 
     return nextRel;
   }
 
   async deleteItem(relPath: string): Promise<void> {
-    const { relativePath, absolutePath } = this.resolveSafePath(relPath);
+    const relativePath = this.normalizeRelativePath(relPath);
     if (!relativePath) {
       throw new BadRequestError("Cannot delete root storage directory");
     }
 
-    await fs.rm(absolutePath, { recursive: true, force: true });
+    if (isR2Enabled()) {
+      await r2DeleteObject(relativePath).catch(() => {});
+      await r2DeletePrefix(`${relativePath}/`);
+    } else {
+      const { absolutePath } = this.resolveSafePath(relativePath);
+      await fs.rm(absolutePath, { recursive: true, force: true });
+    }
 
     await this.ensureTable();
     await pool.query(
@@ -401,20 +576,31 @@ class FileManagerService {
       [relativePath, `${relativePath}/%`]
     );
     await cacheInvalidate(VISIBILITY_CACHE_KEY);
+    await this.syncVisibilityToR2();
   }
 
   async unzipFile(
     relPath: string,
     options?: { targetFolder?: string; flattenSingleRoot?: boolean }
   ): Promise<{ extractedTo: string; fileCount: number }> {
-    const { relativePath, absolutePath } = this.resolveSafePath(relPath);
+    const relativePath = this.normalizeRelativePath(relPath);
     if (!relativePath || !relativePath.toLowerCase().endsWith(".zip")) {
       throw new BadRequestError("Only .zip files can be extracted");
     }
 
-    const st = await fs.stat(absolutePath).catch(() => null);
-    if (!st || !st.isFile()) {
-      throw new NotFoundError("ZIP file not found");
+    let zip: AdmZip;
+    if (isR2Enabled()) {
+      const head = await r2HeadObject(relativePath);
+      if (!head) throw new NotFoundError("ZIP file not found in R2");
+      const { buffer } = await r2GetObjectBuffer(relativePath);
+      zip = new AdmZip(buffer);
+    } else {
+      const { absolutePath } = this.resolveSafePath(relativePath);
+      const st = await fs.stat(absolutePath).catch(() => null);
+      if (!st || !st.isFile()) {
+        throw new NotFoundError("ZIP file not found");
+      }
+      zip = new AdmZip(absolutePath);
     }
 
     const parentRel = path.posix.dirname(relativePath);
@@ -424,12 +610,8 @@ class FileManagerService {
       : defaultName;
 
     const targetRel = parentRel === "." ? folderName : `${parentRel}/${folderName}`;
-    const { absolutePath: targetAbs } = this.resolveSafePath(targetRel);
-
-    const zip = new AdmZip(absolutePath);
     const entries = zip.getEntries();
 
-    // Determine if archive has a single top-level directory to optionally flatten
     let singleTopDir: string | null = null;
     if (options?.flattenSingleRoot !== false) {
       const topLevels = new Set<string>();
@@ -450,7 +632,11 @@ class FileManagerService {
       }
     }
 
-    await fs.mkdir(targetAbs, { recursive: true });
+    const filesToUpload: { key: string; data: Buffer }[] = [];
+    const { absolutePath: targetAbs } = this.resolveSafePath(targetRel);
+    if (!isR2Enabled()) {
+      await fs.mkdir(targetAbs, { recursive: true });
+    }
 
     let fileCount = 0;
     for (const entry of entries) {
@@ -467,12 +653,28 @@ class FileManagerService {
       }
 
       if (entry.isDirectory) {
-        await fs.mkdir(destPath, { recursive: true });
+        if (!isR2Enabled()) {
+          await fs.mkdir(destPath, { recursive: true });
+        }
       } else {
-        await fs.mkdir(path.dirname(destPath), { recursive: true });
-        await fs.writeFile(destPath, entry.getData());
-        await fs.chmod(destPath, 0o644).catch(() => {});
+        const data = entry.getData();
+        if (isR2Enabled()) {
+          const normalizedEntry = entryName.replace(/^\/+/, "");
+          filesToUpload.push({ key: `${targetRel}/${normalizedEntry}`, data });
+        } else {
+          await fs.mkdir(path.dirname(destPath), { recursive: true });
+          await fs.writeFile(destPath, data);
+          await fs.chmod(destPath, 0o644).catch(() => {});
+        }
         fileCount++;
+      }
+    }
+
+    if (isR2Enabled() && filesToUpload.length > 0) {
+      const BATCH_SIZE = 15;
+      for (let i = 0; i < filesToUpload.length; i += BATCH_SIZE) {
+        const batch = filesToUpload.slice(i, i + BATCH_SIZE);
+        await Promise.all(batch.map((item) => r2PutObject(item.key, item.data)));
       }
     }
 
@@ -480,14 +682,26 @@ class FileManagerService {
   }
 
   async readFileContent(relPath: string): Promise<{ content: string; size: number }> {
-    const { absolutePath } = this.resolveSafePath(relPath);
+    const relativePath = this.normalizeRelativePath(relPath);
+    const ext = path.extname(relativePath).toLowerCase();
+    if (!EDITABLE_EXTENSIONS.has(ext)) {
+      throw new BadRequestError("This file type cannot be edited as text");
+    }
+
+    if (isR2Enabled()) {
+      const head = await r2HeadObject(relativePath);
+      if (!head) throw new NotFoundError("File not found");
+      if (head.size > MAX_EDITABLE_BYTES) {
+        throw new BadRequestError("File exceeds 5 MB text editor limit");
+      }
+      const { buffer, size } = await r2GetObjectBuffer(relativePath);
+      return { content: buffer.toString("utf8"), size };
+    }
+
+    const { absolutePath } = this.resolveSafePath(relativePath);
     const st = await fs.stat(absolutePath).catch(() => null);
     if (!st || !st.isFile()) {
       throw new NotFoundError("File not found");
-    }
-    const ext = path.extname(absolutePath).toLowerCase();
-    if (!EDITABLE_EXTENSIONS.has(ext)) {
-      throw new BadRequestError("This file type cannot be edited as text");
     }
     if (st.size > MAX_EDITABLE_BYTES) {
       throw new BadRequestError("File exceeds 5 MB text editor limit");
@@ -497,28 +711,66 @@ class FileManagerService {
   }
 
   async writeFileContent(relPath: string, content: string): Promise<{ size: number }> {
-    const { absolutePath } = this.resolveSafePath(relPath);
-    const ext = path.extname(absolutePath).toLowerCase();
+    const relativePath = this.normalizeRelativePath(relPath);
+    const ext = path.extname(relativePath).toLowerCase();
     if (!EDITABLE_EXTENSIONS.has(ext)) {
       throw new BadRequestError("This file type cannot be edited as text");
     }
-    if (Buffer.byteLength(content, "utf8") > MAX_EDITABLE_BYTES) {
+    const byteLen = Buffer.byteLength(content, "utf8");
+    if (byteLen > MAX_EDITABLE_BYTES) {
       throw new BadRequestError("Content exceeds 5 MB text editor limit");
     }
+
+    if (isR2Enabled()) {
+      await r2PutObject(relativePath, content);
+      return { size: byteLen };
+    }
+
+    const { absolutePath } = this.resolveSafePath(relativePath);
     await fs.writeFile(absolutePath, content, "utf8");
     await fs.chmod(absolutePath, 0o644).catch(() => {});
     const st = await fs.stat(absolutePath);
     return { size: st.size };
   }
 
+  async getDownloadData(relPath: string): Promise<
+    | { mode: "local"; absolutePath: string }
+    | { mode: "r2"; buffer: Buffer; contentType: string; fileName: string }
+  > {
+    const relativePath = this.normalizeRelativePath(relPath);
+    if (isR2Enabled()) {
+      const head = await r2HeadObject(relativePath);
+      if (!head) throw new NotFoundError("File not found in R2");
+      const { buffer, contentType } = await r2GetObjectBuffer(relativePath);
+      return {
+        mode: "r2",
+        buffer,
+        contentType,
+        fileName: path.posix.basename(relativePath),
+      };
+    }
+    const { absolutePath } = this.resolveSafePath(relativePath);
+    return { mode: "local", absolutePath };
+  }
+
   async setVisibility(relPath: string, visibility: VisibilityType): Promise<void> {
-    const { relativePath, absolutePath } = this.resolveSafePath(relPath);
+    const relativePath = this.normalizeRelativePath(relPath);
     if (!relativePath) {
       throw new BadRequestError("Cannot change visibility of root storage directory");
     }
-    const exists = fssync.existsSync(absolutePath);
-    if (!exists) {
-      throw new NotFoundError("Target file or folder not found");
+
+    if (isR2Enabled()) {
+      const head = await r2HeadObject(relativePath);
+      const prefixItems = head ? [] : await r2ListKeys(`${relativePath}/`);
+      const isDefaultDir = relativePath === "activities" || relativePath === "carousel";
+      if (!head && prefixItems.length === 0 && !isDefaultDir) {
+        throw new NotFoundError("Target file or folder not found in R2");
+      }
+    } else {
+      const { absolutePath } = this.resolveSafePath(relativePath);
+      if (!fssync.existsSync(absolutePath)) {
+        throw new NotFoundError("Target file or folder not found");
+      }
     }
 
     await this.ensureTable();
@@ -529,10 +781,11 @@ class FileManagerService {
       [relativePath, visibility]
     );
     await cacheInvalidate(VISIBILITY_CACHE_KEY);
+    await this.syncVisibilityToR2();
   }
 
   createSignedToken(relPath: string, expiresInSeconds: number): { token: string; expiresAt: string } {
-    const { relativePath } = this.resolveSafePath(relPath);
+    const relativePath = this.normalizeRelativePath(relPath);
     const ttl = Math.min(Math.max(60, expiresInSeconds), 30 * 24 * 3600);
     const exp = Math.floor(Date.now() / 1000) + ttl;
     const payload = Buffer.from(JSON.stringify({ p: relativePath, exp })).toString("base64url");
@@ -547,17 +800,22 @@ class FileManagerService {
   }
 
   /**
-   * Automatically attaches a signed access token to internal storage URLs
+   * Automatically attaches a signed access token to internal storage or R2 Worker URLs
    * for authenticated students so private activities load reliably inside iframes.
    */
   signPlayUrlIfInternal(rawUrl: string | null, expiresInSeconds = 4 * 3600): string | null {
     if (!rawUrl) return null;
     try {
       const parsed = new URL(rawUrl);
-      const relPath = this.urlPathToRelativePath(parsed.pathname);
+      let relPath = this.urlPathToRelativePath(parsed.pathname);
+
+      // If R2_PUBLIC_BASE_URL matches the URL origin, sign its relative path
+      if (!relPath && env.R2_PUBLIC_BASE_URL && rawUrl.startsWith(env.R2_PUBLIC_BASE_URL)) {
+        relPath = this.normalizeRelativePath(parsed.pathname);
+      }
+
       if (!relPath) return rawUrl;
 
-      // Sign the activity package folder so all sub-assets (images/videos/js) are covered
       const parts = relPath.split("/").filter(Boolean);
       const signTarget =
         parts[0] === "activities" && parts.length >= 2
@@ -657,7 +915,6 @@ class FileManagerService {
       return { allowed: true };
     }
 
-    // Allow sub-assets (images/JS/CSS) loaded by a page that itself was opened with a valid ?token=
     if (refererUrl) {
       const refQIndex = refererUrl.indexOf("?");
       if (refQIndex !== -1) {
@@ -669,7 +926,6 @@ class FileManagerService {
       }
     }
 
-    // Allow authenticated LMS students & admins playing inside the platform
     if (await this.isActiveUserSessionToken(sessionCookie)) {
       return { allowed: true };
     }
