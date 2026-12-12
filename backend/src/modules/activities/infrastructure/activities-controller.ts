@@ -8,6 +8,7 @@ import { authRepository } from "../../auth/infrastructure/auth-repository";
 import { BadRequestError, ForbiddenError, NotFoundError } from "../../../core/errors/app-error";
 import { trackingService } from "../../tracking/tracking-service";
 import { signActivityToken } from "./activity-token";
+import { fileManagerService } from "../../file-manager/file-manager-service";
 
 const uploadInputSchema = z.object({
   classId: z.coerce.number().positive("Valid class is required"),
@@ -430,15 +431,20 @@ export class ActivitiesController {
       }
 
       // Security: Never expose fullUrl to unsubscribed students!
-      const safeLanguages = rawLanguages.map((l) => ({
-        languageCode: l.languageCode,
-        languageName: l.languageName,
-        isDefault: l.isDefault,
-        hasDemo: Boolean(l.demoUrl),
-        hasFull: Boolean(l.fullUrl),
-        playUrl: hasActiveSubscription ? l.fullUrl || l.demoUrl || null : l.demoUrl || null,
-        checkpointNames: l.checkpointNames,
-      }));
+      const safeLanguages = rawLanguages.map((l) => {
+        const rawChosenUrl = hasActiveSubscription
+          ? l.fullUrl || l.demoUrl || null
+          : l.demoUrl || null;
+        return {
+          languageCode: l.languageCode,
+          languageName: l.languageName,
+          isDefault: l.isDefault,
+          hasDemo: Boolean(l.demoUrl),
+          hasFull: Boolean(l.fullUrl),
+          playUrl: fileManagerService.signPlayUrlIfInternal(rawChosenUrl),
+          checkpointNames: l.checkpointNames,
+        };
+      });
 
       const requestedLang = typeof req.query.lang === "string" ? req.query.lang.trim().toLowerCase() : null;
       const effectiveUserLang = (progress.preferred_language || user.preferredLanguage || "").trim().toLowerCase();

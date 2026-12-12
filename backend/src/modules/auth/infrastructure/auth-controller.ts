@@ -29,7 +29,7 @@ export class AuthController {
       res.cookie(env.SESSION_COOKIE_NAME, result.rawSessionToken, {
         httpOnly: true,
         secure: env.COOKIE_SECURE,
-        sameSite: "lax",
+        sameSite: env.COOKIE_SECURE ? "none" : "lax",
         path: "/",
         expires: result.expiresAt,
       });
@@ -78,7 +78,7 @@ export class AuthController {
       res.cookie(env.SESSION_COOKIE_NAME, result.rawSessionToken, {
         httpOnly: true,
         secure: env.COOKIE_SECURE,
-        sameSite: "lax",
+        sameSite: env.COOKIE_SECURE ? "none" : "lax",
         path: "/",
         expires: result.expiresAt,
       });

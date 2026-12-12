@@ -546,6 +546,32 @@ class FileManagerService {
     };
   }
 
+  /**
+   * Automatically attaches a signed access token to internal storage URLs
+   * for authenticated students so private activities load reliably inside iframes.
+   */
+  signPlayUrlIfInternal(rawUrl: string | null, expiresInSeconds = 4 * 3600): string | null {
+    if (!rawUrl) return null;
+    try {
+      const parsed = new URL(rawUrl);
+      const relPath = this.urlPathToRelativePath(parsed.pathname);
+      if (!relPath) return rawUrl;
+
+      // Sign the activity package folder so all sub-assets (images/videos/js) are covered
+      const parts = relPath.split("/").filter(Boolean);
+      const signTarget =
+        parts[0] === "activities" && parts.length >= 2
+          ? `${parts[0]}/${parts[1]}`
+          : relPath;
+
+      const { token } = this.createSignedToken(signTarget, expiresInSeconds);
+      parsed.searchParams.set("token", token);
+      return parsed.toString();
+    } catch {
+      return rawUrl;
+    }
+  }
+
   verifySignedToken(token: string, targetRelativePath: string): boolean {
     try {
       const parts = token.split(".");
