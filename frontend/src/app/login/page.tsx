@@ -85,7 +85,7 @@ export default function LoginPage() {
             <img
               src="/logo.jpeg"
               alt="DMNV Logo"
-              className="w-18 h-18 rounded-lg object-contain bg-white border border-light-outline-variant p-0.5"
+              className="w-11 h-11 sm:w-18 sm:h-18 rounded-lg object-contain bg-white border border-light-outline-variant p-0.5 shrink-0"
             />
             <span className="font-extrabold text-light-on-surface text-sm">XYZSoftware</span>
           </Link>

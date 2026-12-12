@@ -11,15 +11,15 @@ interface StudentHeaderProps {
 export function StudentHeader({ onLogout }: StudentHeaderProps) {
   return (
     <header className="w-full bg-light-surface border-b border-light-outline-variant sticky top-0 z-20 font-body">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
-        <Link href="/dashboard" className="flex items-center gap-3 shrink-0 group">
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-4">
+        <Link href="/dashboard" className="flex items-center gap-2 sm:gap-3 min-w-0 group">
           <img
             src="/logo.jpeg"
             alt="DMNV Logo"
-            className="w-20 h-20 rounded-xl object-contain bg-white border border-light-outline-variant p-0.5 shadow-sm group-hover:scale-105 transition-transform"
+            className="w-12 h-12 sm:w-20 sm:h-20 rounded-xl object-contain bg-white border border-light-outline-variant p-0.5 shadow-sm group-hover:scale-105 transition-transform shrink-0"
           />
-          <div className="flex flex-col">
-            <span className="font-extrabold text-base sm:text-lg text-light-on-surface leading-tight whitespace-nowrap">
+          <div className="flex flex-col min-w-0">
+            <span className="font-extrabold text-sm sm:text-lg text-light-on-surface leading-tight truncate">
               XYZSoftware
             </span>
             <span className="hidden sm:inline text-xs font-bold text-light-primary whitespace-nowrap">
@@ -50,7 +50,7 @@ export function StudentHeader({ onLogout }: StudentHeaderProps) {
           <img
             src="/sub-logo.jpeg"
             alt="Partner Emblem"
-            className="w-9 h-9 rounded-xl object-contain bg-white border border-light-outline-variant p-0.5 shadow-xs shrink-0"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-contain bg-white border border-light-outline-variant p-0.5 shadow-xs shrink-0"
           />
         </div>
       </div>

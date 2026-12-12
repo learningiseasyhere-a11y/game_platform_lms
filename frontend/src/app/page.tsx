@@ -137,18 +137,18 @@ export default function Home() {
     <div className="min-h-screen bg-light-background text-light-on-background flex flex-col font-body">
       {/* Top Navbar */}
       <header className="sticky top-0 z-30 border-b border-light-outline-variant bg-light-surface/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 min-h-22 py-2 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-3 group">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 min-h-16 sm:min-h-22 py-2 flex items-center justify-between gap-2 sm:gap-4">
+          <Link href="/" className="flex items-center gap-2 sm:gap-3 group min-w-0">
             <img
               src="/logo.jpeg"
               alt="DMNV Logo"
-              className="w-20 h-20 rounded-xl object-contain bg-white border border-light-outline-variant p-0.5 shadow-sm group-hover:scale-105 transition-transform duration-150"
+              className="w-12 h-12 sm:w-20 sm:h-20 rounded-xl object-contain bg-white border border-light-outline-variant p-0.5 shadow-sm group-hover:scale-105 transition-transform duration-150 shrink-0"
             />
-            <div>
-              <span className="font-extrabold text-light-on-surface text-lg tracking-tight block leading-none">
+            <div className="min-w-0">
+              <span className="font-extrabold text-light-on-surface text-sm sm:text-lg tracking-tight block leading-none truncate">
                 XYZSoftware
               </span>
-              <span className="text-[11px] font-bold text-light-on-surface-variant tracking-wide">
+              <span className="text-[10px] sm:text-[11px] font-bold text-light-on-surface-variant tracking-wide block truncate">
                 Interactive Learning
               </span>
             </div>
@@ -181,7 +181,7 @@ export default function Home() {
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             {user ? (
               <>
                 <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-light-on-primary-container bg-purple-tint px-3.5 py-2 rounded-xl border border-light-primary/15">
@@ -189,34 +189,34 @@ export default function Home() {
                 </span>
                 <Link
                   href={dashboardHref}
-                  className="px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-light-primary hover:bg-purple-hover border-b-4 border-[#4C1D95] active:translate-y-0.5 active:border-b-2 transition-all flex items-center gap-2"
+                  className="px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-light-primary hover:bg-purple-hover border-b-4 border-[#4C1D95] active:translate-y-0.5 active:border-b-2 transition-all flex items-center gap-1.5 sm:gap-2 whitespace-nowrap"
                 >
-                  <LayoutDashboard className="w-4 h-4" />
+                  <LayoutDashboard className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   <span>Dashboard</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 hidden sm:inline" />
                 </Link>
               </>
             ) : (
               <>
                 <Link
                   href="/login"
-                  className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-light-on-surface bg-light-surface hover:bg-light-surface-variant border border-light-outline-variant transition-colors"
+                  className="px-2.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-light-on-surface bg-light-surface hover:bg-light-surface-variant border border-light-outline-variant transition-colors whitespace-nowrap"
                 >
                   Sign In
                 </Link>
                 <Link
                   href="/register"
-                  className="px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-light-primary hover:bg-purple-hover border-b-4 border-[#4C1D95] active:translate-y-0.5 active:border-b-2 transition-all flex items-center gap-1.5"
+                  className="px-2.5 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-light-primary hover:bg-purple-hover border-b-4 border-[#4C1D95] active:translate-y-0.5 active:border-b-2 transition-all flex items-center gap-1 sm:gap-1.5 whitespace-nowrap"
                 >
-                  <span>Try Free Demo</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <span>Try Demo</span>
+                  <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 hidden sm:inline" />
                 </Link>
               </>
             )}
             <img
               src="/sub-logo.jpeg"
               alt="Partner Emblem"
-              className="w-10 h-10 rounded-xl object-contain bg-white border border-light-outline-variant p-0.5 shadow-xs shrink-0"
+              className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl object-contain bg-white border border-light-outline-variant p-0.5 shadow-xs shrink-0"
             />
           </div>
         </div>
