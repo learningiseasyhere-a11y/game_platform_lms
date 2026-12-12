@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Rocket, Headphones, LogOut } from "lucide-react";
+import { Headphones, LogOut } from "lucide-react";
 
 interface StudentHeaderProps {
   onLogout: () => void;
@@ -12,10 +12,12 @@ export function StudentHeader({ onLogout }: StudentHeaderProps) {
   return (
     <header className="w-full bg-light-surface border-b border-light-outline-variant sticky top-0 z-20 font-body">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
-        <Link href="/dashboard" className="flex items-center gap-2.5 shrink-0 group">
-          <div className="w-10 h-10 rounded-xl bg-light-primary flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
-            <Rocket className="w-5 h-5" />
-          </div>
+        <Link href="/dashboard" className="flex items-center gap-3 shrink-0 group">
+          <img
+            src="/logo.jpeg"
+            alt="DMNV Logo"
+            className="w-20 h-20 rounded-xl object-contain bg-white border border-light-outline-variant p-0.5 shadow-sm group-hover:scale-105 transition-transform"
+          />
           <div className="flex flex-col">
             <span className="font-extrabold text-base sm:text-lg text-light-on-surface leading-tight whitespace-nowrap">
               XYZSoftware
@@ -44,6 +46,12 @@ export function StudentHeader({ onLogout }: StudentHeaderProps) {
             <LogOut className="w-4 h-4" />
             <span className="hidden sm:inline whitespace-nowrap">Sign Out</span>
           </button>
+
+          <img
+            src="/sub-logo.jpeg"
+            alt="Partner Emblem"
+            className="w-9 h-9 rounded-xl object-contain bg-white border border-light-outline-variant p-0.5 shadow-xs shrink-0"
+          />
         </div>
       </div>
     </header>

@@ -110,11 +110,13 @@ export function AdminSidebar({
         }`}
       >
         {/* Brand Header */}
-        <div className="h-16 px-5 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <div className="min-h-20 py-2 px-5 border-b border-slate-200 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 shadow-sm">
-                <Gamepad2 className="w-5 h-5" />
-              </div>
+              <img
+                src="/logo.jpeg"
+                alt="DMNV Logo"
+                className="w-16 h-16 rounded-xl object-contain bg-white border border-slate-200 p-0.5 shadow-sm"
+              />
               <div>
                 <span className="font-bold text-slate-900 tracking-tight text-sm block leading-tight">
                   XYZSoftware

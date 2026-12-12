@@ -20,6 +20,7 @@ import {
   UserPlus,
   Volume2,
   VolumeX,
+  Mail,
 } from "lucide-react";
 import { api, ApiUser } from "@/lib/api";
 import { PromoCarousel } from "@/components/PromoCarousel";
@@ -28,8 +29,10 @@ export default function Home() {
   const [user, setUser] = useState<ApiUser | null>(null);
   const [isMuted, setIsMuted] = useState(true);
   const heroVideoRef = useRef<HTMLVideoElement | null>(null);
+  const userToggledMuteRef = useRef(false);
 
   function handleToggleSound() {
+    userToggledMuteRef.current = true;
     const nextMuted = !isMuted;
     setIsMuted(nextMuted);
     if (heroVideoRef.current) {
@@ -39,6 +42,77 @@ export default function Home() {
       }
     }
   }
+
+  useEffect(() => {
+    let active = true;
+    let lastAttemptAt = 0;
+
+    const cleanup = () => {
+      window.removeEventListener("scroll", tryAutoUnmute);
+      window.removeEventListener("wheel", tryAutoUnmute);
+      window.removeEventListener("touchstart", tryAutoUnmute);
+      window.removeEventListener("touchmove", tryAutoUnmute);
+      window.removeEventListener("touchend", tryAutoUnmute);
+      window.removeEventListener("pointerdown", tryAutoUnmute);
+      window.removeEventListener("pointerup", tryAutoUnmute);
+      window.removeEventListener("keydown", tryAutoUnmute);
+    };
+
+    const tryAutoUnmute = () => {
+      if (!active || userToggledMuteRef.current) {
+        cleanup();
+        return;
+      }
+      const now = Date.now();
+      if (now - lastAttemptAt < 250) return;
+      lastAttemptAt = now;
+
+      const video = heroVideoRef.current;
+      if (!video || !video.muted) return;
+
+      try {
+        video.muted = false;
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.then === "function") {
+          playPromise
+            .then(() => {
+              if (!active) return;
+              if (video.paused) {
+                video.muted = true;
+                video.play().catch(() => {});
+                setIsMuted(true);
+              } else {
+                setIsMuted(false);
+                cleanup();
+              }
+            })
+            .catch(() => {
+              video.muted = true;
+              video.play().catch(() => {});
+              if (active) setIsMuted(true);
+            });
+        }
+      } catch {
+        video.muted = true;
+        video.play().catch(() => {});
+        if (active) setIsMuted(true);
+      }
+    };
+
+    window.addEventListener("scroll", tryAutoUnmute, { passive: true });
+    window.addEventListener("wheel", tryAutoUnmute, { passive: true });
+    window.addEventListener("touchstart", tryAutoUnmute, { passive: true });
+    window.addEventListener("touchmove", tryAutoUnmute, { passive: true });
+    window.addEventListener("touchend", tryAutoUnmute, { passive: true });
+    window.addEventListener("pointerdown", tryAutoUnmute, { passive: true });
+    window.addEventListener("pointerup", tryAutoUnmute, { passive: true });
+    window.addEventListener("keydown", tryAutoUnmute, { passive: true });
+
+    return () => {
+      active = false;
+      cleanup();
+    };
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -63,11 +137,13 @@ export default function Home() {
     <div className="min-h-screen bg-light-background text-light-on-background flex flex-col font-body">
       {/* Top Navbar */}
       <header className="sticky top-0 z-30 border-b border-light-outline-variant bg-light-surface/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-18 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 min-h-22 py-2 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-light-primary text-white flex items-center justify-center shadow-sm border-b-2 border-purple-hover group-hover:scale-105 transition-transform duration-150">
-              <Rocket className="w-5 h-5" />
-            </div>
+            <img
+              src="/logo.jpeg"
+              alt="DMNV Logo"
+              className="w-20 h-20 rounded-xl object-contain bg-white border border-light-outline-variant p-0.5 shadow-sm group-hover:scale-105 transition-transform duration-150"
+            />
             <div>
               <span className="font-extrabold text-light-on-surface text-lg tracking-tight block leading-none">
                 XYZSoftware
@@ -137,6 +213,11 @@ export default function Home() {
                 </Link>
               </>
             )}
+            <img
+              src="/sub-logo.jpeg"
+              alt="Partner Emblem"
+              className="w-10 h-10 rounded-xl object-contain bg-white border border-light-outline-variant p-0.5 shadow-xs shrink-0"
+            />
           </div>
         </div>
       </header>
@@ -568,41 +649,121 @@ export default function Home() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-light-outline-variant bg-light-surface py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-bold text-light-on-surface-variant">
-          <div className="flex items-center gap-2">
-            <Rocket className="w-4 h-4 text-light-primary" />
-            <span className="text-light-on-surface font-extrabold">XYZSoftware</span>
-            <span>&copy; 2026</span>
+      <footer className="border-t border-light-outline-variant bg-light-surface">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-sm">
+          {/* Brand Column */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <img
+                src="/logo.jpeg"
+                alt="DMNV Logo"
+                className="w-14 h-14 rounded-xl object-contain bg-white border border-light-outline-variant p-0.5 shadow-xs"
+              />
+              <div>
+                <span className="font-extrabold text-light-on-surface text-base block leading-tight">
+                  XYZSoftware
+                </span>
+                <span className="text-xs font-bold text-light-on-surface-variant">
+                  Interactive Learning
+                </span>
+              </div>
+            </div>
+            <p className="text-xs font-medium text-light-on-surface-variant leading-relaxed">
+              Interactive game-based learning platform for school students with single-device
+              security, multi-language activities, and instant progress tracking.
+            </p>
+            <div className="flex items-center gap-2.5 pt-1">
+              <img
+                src="/sub-logo.jpeg"
+                alt="Partner Emblem"
+                className="w-9 h-9 rounded-lg object-contain bg-white border border-light-outline-variant p-0.5 shadow-xs"
+              />
+              <span className="text-[11px] font-bold text-light-on-surface-variant">
+                Trusted School Learning Partner
+              </span>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-            <Link href="/about" className="hover:text-light-primary transition-colors">
-              About
-            </Link>
-            <Link href="/contact" className="hover:text-light-primary transition-colors">
-              Contact
-            </Link>
-            <Link href="/terms" className="hover:text-light-primary transition-colors">
-              Terms
-            </Link>
-            <Link href="/privacy" className="hover:text-light-primary transition-colors">
-              Privacy
-            </Link>
-            <Link href="/helpdesk" className="hover:text-light-primary transition-colors">
-              Helpdesk
-            </Link>
+
+          {/* Platform Links */}
+          <div className="space-y-3">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-light-on-surface">
+              Platform
+            </h3>
+            <ul className="space-y-2 text-xs font-bold text-light-on-surface-variant">
+              <li>
+                <Link href="/" className="hover:text-light-primary transition-colors">
+                  Home
+                </Link>
+              </li>
+              <li>
+                <Link href="/login" className="hover:text-light-primary transition-colors">
+                  Student Login
+                </Link>
+              </li>
+              <li>
+                <Link href="/register" className="hover:text-light-primary transition-colors">
+                  Create Free Account
+                </Link>
+              </li>
+              <li>
+                <Link href="/helpdesk" className="hover:text-light-primary transition-colors">
+                  Support Helpdesk
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Company & Legal */}
+          <div className="space-y-3">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-light-on-surface">
+              Company &amp; Legal
+            </h3>
+            <ul className="space-y-2 text-xs font-bold text-light-on-surface-variant">
+              <li>
+                <Link href="/about" className="hover:text-light-primary transition-colors">
+                  About Us
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="hover:text-light-primary transition-colors">
+                  Contact Us
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="hover:text-light-primary transition-colors">
+                  Terms &amp; Conditions
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy" className="hover:text-light-primary transition-colors">
+                  Privacy Policy
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Support & Contact */}
+          <div className="space-y-3">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-light-on-surface">
+              Get in Touch
+            </h3>
+            <p className="text-xs font-medium text-light-on-surface-variant leading-relaxed">
+              Need help with device binding, class plans, or student onboarding?
+            </p>
             <a
               href="mailto:support@xyzsoftware.in"
-              className="hover:text-light-primary transition-colors"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-light-background border border-light-outline-variant text-xs font-extrabold text-light-primary hover:border-light-primary transition-colors"
             >
-              support@xyzsoftware.in
+              <Mail className="w-3.5 h-3.5" />
+              <span>support@xyzsoftware.in</span>
             </a>
-            <Link href="/login" className="hover:text-light-primary transition-colors">
-              Student Login
-            </Link>
-            <Link href="/register" className="hover:text-light-primary transition-colors">
-              Register
-            </Link>
+          </div>
+        </div>
+
+        <div className="border-t border-light-outline-variant bg-light-background/50 py-4">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-bold text-light-on-surface-variant">
+            <span>&copy; 2026 XYZSoftware. All rights reserved.</span>
+            <span>Interactive Learning Portal · lms.xyzsoftware.in</span>
           </div>
         </div>
       </footer>

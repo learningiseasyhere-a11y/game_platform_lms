@@ -53,6 +53,12 @@ export function AdminTopbar({
           <LogOut className="w-3.5 h-3.5" />
           <span>Sign Out</span>
         </button>
+
+        <img
+          src="/sub-logo.jpeg"
+          alt="Partner Emblem"
+          className="w-9 h-9 rounded-xl object-contain bg-white border border-slate-200 p-0.5 shadow-xs shrink-0"
+        />
       </div>
 
       {/* Linear progress bar below top navbar & right of sidebar */}

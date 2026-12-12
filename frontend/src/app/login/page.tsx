@@ -82,11 +82,19 @@ export default function LoginPage() {
           </Link>
 
           <Link href="/" className="flex items-center gap-2 lg:hidden">
-            <div className="w-8 h-8 rounded-lg bg-light-primary text-white flex items-center justify-center">
-              <Rocket className="w-4 h-4" />
-            </div>
+            <img
+              src="/logo.jpeg"
+              alt="DMNV Logo"
+              className="w-18 h-18 rounded-lg object-contain bg-white border border-light-outline-variant p-0.5"
+            />
             <span className="font-extrabold text-light-on-surface text-sm">XYZSoftware</span>
           </Link>
+
+          <img
+            src="/sub-logo.jpeg"
+            alt="Partner Emblem"
+            className="hidden lg:block w-9 h-9 rounded-xl object-contain bg-white border border-light-outline-variant p-0.5 shadow-xs"
+          />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
