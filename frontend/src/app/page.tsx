@@ -309,6 +309,7 @@ export default function Home() {
                     ref={heroVideoRef}
                     src="/intro_video.mp4"
                     poster="/stitch/landing-hero.png"
+                    preload="metadata"
                     autoPlay
                     loop
                     muted={isMuted}
