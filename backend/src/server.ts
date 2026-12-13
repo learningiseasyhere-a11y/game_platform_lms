@@ -1,5 +1,10 @@
 import { createApp } from "./app";
 import { env } from "./core/config/env";
+import { ensureSoftDeleteColumns } from "./core/database/ensure-soft-delete";
+
+ensureSoftDeleteColumns().catch((err) => {
+  console.error("⚠️ Failed to ensure soft-delete columns on startup:", err);
+});
 
 const app = createApp();
 

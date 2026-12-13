@@ -1,10 +1,12 @@
 import { eq, and, sql, desc } from "drizzle-orm";
 import { db } from "../../../core/database/connection";
+import { ensureSoftDeleteColumns } from "../../../core/database/ensure-soft-delete";
 import { users, sessions, auth_audit_logs, emailVerifications, User, EmailVerification } from "../../../core/database/schema/index";
 import { generateUUID } from "../../../core/security/tokens";
 
 export class AuthRepository {
   async findByEmail(email: string): Promise<User | null> {
+    await ensureSoftDeleteColumns();
     const [user] = await db
       .select()
       .from(users)
