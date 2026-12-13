@@ -48,8 +48,49 @@ export const updateProfileSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters").max(100).optional(),
 });
 
+export const strongPasswordSchema = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .max(100, "Password must be at most 100 characters")
+  .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+  .regex(/[a-z]/, "Password must contain at least one lowercase letter")
+  .regex(/[0-9]/, "Password must contain at least one number")
+  .regex(/[^A-Za-z0-9]/, "Password must contain at least one special character");
+
+export const adminChangePasswordSendOtpSchema = z.object({
+  currentPassword: z.string().min(1, "Current password is required"),
+  newEmail: z.string().email("Invalid email address").max(255).optional().or(z.literal("")),
+});
+
+export const adminChangePasswordConfirmSchema = z
+  .object({
+    otp: z.string().trim().length(6, "Verification OTP must be 6 digits"),
+    currentPassword: z.string().min(1, "Current password is required"),
+    newEmail: z.string().email("Invalid email address").max(255).optional().or(z.literal("")),
+    newPassword: strongPasswordSchema,
+    confirmPassword: z.string().min(1, "Confirm password is required"),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "New password and confirm password do not match",
+    path: ["confirmPassword"],
+  });
+
+export const adminForgotPasswordResetSchema = z
+  .object({
+    otp: z.string().trim().length(6, "Verification OTP must be 6 digits"),
+    newPassword: strongPasswordSchema,
+    confirmPassword: z.string().min(1, "Confirm password is required"),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "New password and confirm password do not match",
+    path: ["confirmPassword"],
+  });
+
 export type SendOtpInput = z.infer<typeof sendOtpSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type AdminSetPasswordInput = z.infer<typeof adminSetPasswordSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+export type AdminChangePasswordSendOtpInput = z.infer<typeof adminChangePasswordSendOtpSchema>;
+export type AdminChangePasswordConfirmInput = z.infer<typeof adminChangePasswordConfirmSchema>;
+export type AdminForgotPasswordResetInput = z.infer<typeof adminForgotPasswordResetSchema>;

@@ -542,6 +542,45 @@ export const api = {
       body: JSON.stringify({ targetUserId, newPassword }),
     }),
 
+  adminChangePasswordSendOtp: (data: { currentPassword: string; newEmail?: string }) =>
+    request<{ sentTo: string }>("/auth/admin/change-password/send-otp", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  adminChangePasswordConfirm: (data: {
+    otp: string;
+    currentPassword: string;
+    newEmail?: string;
+    newPassword: string;
+    confirmPassword: string;
+  }) =>
+    request<{ email: string; emailSent: boolean }>("/auth/admin/change-password/confirm", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  adminForgotPasswordSendOtp: () =>
+    request<{ sentTo: string }>("/auth/admin/forgot-password/send-otp", {
+      method: "POST",
+      body: JSON.stringify({}),
+    }),
+
+  adminForgotPasswordReset: (data: {
+    otp: string;
+    newPassword: string;
+    confirmPassword: string;
+  }) =>
+    request<{ email: string; emailSent: boolean }>("/auth/admin/forgot-password/reset", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  softDeleteStudent: (studentId: number) =>
+    request<{ message: string }>(`/users/students/${studentId}`, {
+      method: "DELETE",
+    }),
+
   // Admin User Management
   getStudents: (
     paramsOrSearch: string | StudentFilterParams = "",

@@ -12,7 +12,15 @@ import {
   NotFoundError,
   BadRequestError,
 } from "../../../core/errors/app-error";
-import { RegisterInput, LoginInput, SendOtpInput, UpdateProfileInput } from "../domain/user";
+import {
+  RegisterInput,
+  LoginInput,
+  SendOtpInput,
+  UpdateProfileInput,
+  AdminChangePasswordSendOtpInput,
+  AdminChangePasswordConfirmInput,
+  AdminForgotPasswordResetInput,
+} from "../domain/user";
 import { emailService } from "../../../core/email/email-service";
 import { referralsService } from "../../referrals/referrals-service";
 import { settingsService } from "../../settings/settings-service";
@@ -366,6 +374,186 @@ export class AuthUseCases {
       state: updated.state,
       preferredLanguage: updated.preferred_language || "en",
     };
+  }
+
+  private async dispatchAdminSecurityOtp(
+    targetEmail: string,
+    purpose: "CHANGE_PASSWORD" | "FORGOT_PASSWORD"
+  ): Promise<void> {
+    const normalizedEmail = targetEmail.toLowerCase().trim();
+    const latest = await authRepository.getLatestEmailVerification(normalizedEmail);
+    if (
+      latest &&
+      !latest.is_verified &&
+      Date.now() - new Date(latest.created_at).getTime() < 45 * 1000
+    ) {
+      throw new BadRequestError("Please wait 45 seconds before requesting another verification OTP");
+    }
+
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    await authRepository.createEmailVerification({
+      email: normalizedEmail,
+      otpCode: otp,
+      expiresAt,
+    });
+
+    const sent = await emailService.sendAdminSecurityOtpEmail(normalizedEmail, otp, purpose);
+    if (!sent) {
+      throw new BadRequestError(
+        "Unable to send verification email. Please verify SMTP mail configuration in backend/.env."
+      );
+    }
+  }
+
+  private async verifyAndConsumeOtp(targetEmail: string, otpCode: string): Promise<void> {
+    const normalizedEmail = targetEmail.toLowerCase().trim();
+    const latestOtp = await authRepository.getLatestEmailVerification(normalizedEmail);
+    if (
+      !latestOtp ||
+      latestOtp.is_verified ||
+      latestOtp.otp_code !== otpCode.trim() ||
+      new Date() > new Date(latestOtp.expires_at)
+    ) {
+      throw new BadRequestError("Invalid or expired verification OTP. Please request a new code.");
+    }
+    await authRepository.markEmailVerified(latestOtp.id);
+  }
+
+  async adminChangePasswordSendOtp(
+    adminUserId: number,
+    input: AdminChangePasswordSendOtpInput
+  ): Promise<{ sentTo: string }> {
+    const admin = await authRepository.findById(adminUserId);
+    if (!admin || admin.role !== "ADMIN") {
+      throw new ForbiddenError("Admin account not found");
+    }
+
+    const currentValid = await verifyPassword(admin.password_hash, input.currentPassword);
+    if (!currentValid) {
+      throw new UnauthorizedError("Current password is incorrect");
+    }
+
+    const requestedEmail = input.newEmail?.trim().toLowerCase();
+    const targetEmail = requestedEmail || admin.email.toLowerCase().trim();
+
+    if (requestedEmail && requestedEmail !== admin.email.toLowerCase().trim()) {
+      const existing = await authRepository.findByEmail(requestedEmail);
+      if (existing && existing.id !== admin.id) {
+        throw new ConflictError("This email address is already in use by another account.");
+      }
+    }
+
+    await this.dispatchAdminSecurityOtp(targetEmail, "CHANGE_PASSWORD");
+    return { sentTo: targetEmail };
+  }
+
+  async adminChangePasswordConfirm(
+    adminUserId: number,
+    input: AdminChangePasswordConfirmInput,
+    adminIp: string,
+    currentRawSessionToken?: string
+  ): Promise<{ email: string; emailSent: boolean }> {
+    const admin = await authRepository.findById(adminUserId);
+    if (!admin || admin.role !== "ADMIN") {
+      throw new ForbiddenError("Admin account not found");
+    }
+
+    const currentValid = await verifyPassword(admin.password_hash, input.currentPassword);
+    if (!currentValid) {
+      throw new UnauthorizedError("Current password is incorrect");
+    }
+
+    const requestedEmail = input.newEmail?.trim().toLowerCase();
+    const targetEmail = requestedEmail || admin.email.toLowerCase().trim();
+
+    if (requestedEmail && requestedEmail !== admin.email.toLowerCase().trim()) {
+      const existing = await authRepository.findByEmail(requestedEmail);
+      if (existing && existing.id !== admin.id) {
+        throw new ConflictError("This email address is already in use by another account.");
+      }
+    }
+
+    await this.verifyAndConsumeOtp(targetEmail, input.otp);
+
+    const newHash = await hashPassword(input.newPassword);
+    const keepSessionTokenHash = currentRawSessionToken
+      ? hashToken(currentRawSessionToken)
+      : undefined;
+
+    await authRepository.updateAdminCredentials({
+      userId: admin.id,
+      newPasswordHash: newHash,
+      newRawPassword: input.newPassword,
+      newEmail: targetEmail !== admin.email.toLowerCase().trim() ? targetEmail : undefined,
+      keepSessionTokenHash,
+    });
+
+    const emailSent = await emailService.sendAdminCredentialsEmail({
+      to: targetEmail,
+      loginEmail: targetEmail,
+      newPassword: input.newPassword,
+      actionType: "CHANGED",
+    });
+
+    await authRepository.logEvent(admin.id, admin.id, "ADMIN_CHANGE_PASSWORD", adminIp, {
+      targetEmail,
+      emailChanged: targetEmail !== admin.email.toLowerCase().trim(),
+    });
+
+    return { email: targetEmail, emailSent };
+  }
+
+  async adminForgotPasswordSendOtp(adminUserId: number): Promise<{ sentTo: string }> {
+    const admin = await authRepository.findById(adminUserId);
+    if (!admin || admin.role !== "ADMIN") {
+      throw new ForbiddenError("Admin account not found");
+    }
+
+    const targetEmail = admin.email.toLowerCase().trim();
+    await this.dispatchAdminSecurityOtp(targetEmail, "FORGOT_PASSWORD");
+    return { sentTo: targetEmail };
+  }
+
+  async adminForgotPasswordReset(
+    adminUserId: number,
+    input: AdminForgotPasswordResetInput,
+    adminIp: string,
+    currentRawSessionToken?: string
+  ): Promise<{ email: string; emailSent: boolean }> {
+    const admin = await authRepository.findById(adminUserId);
+    if (!admin || admin.role !== "ADMIN") {
+      throw new ForbiddenError("Admin account not found");
+    }
+
+    const targetEmail = admin.email.toLowerCase().trim();
+    await this.verifyAndConsumeOtp(targetEmail, input.otp);
+
+    const newHash = await hashPassword(input.newPassword);
+    const keepSessionTokenHash = currentRawSessionToken
+      ? hashToken(currentRawSessionToken)
+      : undefined;
+
+    await authRepository.updateAdminCredentials({
+      userId: admin.id,
+      newPasswordHash: newHash,
+      newRawPassword: input.newPassword,
+      keepSessionTokenHash,
+    });
+
+    const emailSent = await emailService.sendAdminCredentialsEmail({
+      to: targetEmail,
+      loginEmail: targetEmail,
+      newPassword: input.newPassword,
+      actionType: "RESET",
+    });
+
+    await authRepository.logEvent(admin.id, admin.id, "ADMIN_FORGOT_PASSWORD_RESET", adminIp, {
+      targetEmail,
+    });
+
+    return { email: targetEmail, emailSent };
   }
 }
 

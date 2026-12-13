@@ -12,5 +12,6 @@ router.get("/students/:id", (req, res, next) => userController.getStudentDetails
 router.put("/students/:id", (req, res, next) => userController.updateStudent(req, res, next));
 router.patch("/students/:id/status", (req, res, next) => userController.toggleStatus(req, res, next));
 router.post("/students/:id/reset-device", (req, res, next) => userController.resetDevice(req, res, next));
+router.delete("/students/:id", (req, res, next) => userController.softDeleteStudent(req, res, next));
 
 export const userRoutes = router;

@@ -36,6 +36,7 @@ export function useAdminStudents(
 
   const [resetModalStudent, setResetModalStudent] = useState<StudentListItem | null>(null);
   const [passwordModalStudent, setPasswordModalStudent] = useState<StudentListItem | null>(null);
+  const [deleteModalStudent, setDeleteModalStudent] = useState<StudentListItem | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [showSetPassword, setShowSetPassword] = useState(false);
   const [resetReason, setResetReason] = useState("");
@@ -223,6 +224,36 @@ export function useAdminStudents(
     }
   }
 
+  async function confirmSoftDeleteStudent() {
+    if (!deleteModalStudent) return;
+    setSubmitting(true);
+    const res = await api.softDeleteStudent(deleteModalStudent.id);
+    setSubmitting(false);
+    if (res.success) {
+      setActionMessage({
+        type: "success",
+        text:
+          res.message ||
+          `Student ${deleteModalStudent.fullName} soft-deleted without data conflicts.`,
+      });
+      setDeleteModalStudent(null);
+      await fetchStudents(
+        search,
+        studentPage,
+        studentLimit,
+        filterStatus,
+        filterClass,
+        filterStartDate,
+        filterEndDate
+      );
+    } else {
+      setActionMessage({
+        type: "error",
+        text: res.error?.message || "Failed to delete student account",
+      });
+    }
+  }
+
   async function confirmSetPassword() {
     if (!passwordModalStudent) return;
     if (newPassword.length < 8) {
@@ -349,6 +380,9 @@ export function useAdminStudents(
     setResetModalStudent,
     passwordModalStudent,
     setPasswordModalStudent,
+    deleteModalStudent,
+    setDeleteModalStudent,
+    confirmSoftDeleteStudent,
     newPassword,
     setNewPassword,
     showSetPassword,

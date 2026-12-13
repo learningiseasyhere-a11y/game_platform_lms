@@ -156,6 +156,123 @@ export class EmailService {
       return false;
     }
   }
+
+  /**
+   * Send Admin Security Verification OTP (Change Password / Forgot Password).
+   */
+  async sendAdminSecurityOtpEmail(
+    to: string,
+    otpCode: string,
+    purpose: "CHANGE_PASSWORD" | "FORGOT_PASSWORD"
+  ): Promise<boolean> {
+    if (!this.transporter) return false;
+
+    const actionLabel =
+      purpose === "CHANGE_PASSWORD"
+        ? "Admin Password Change Verification"
+        : "Admin Forgot Password Reset";
+
+    const mailOptions = {
+      from: env.MAIL_FROM,
+      to,
+      subject: `${otpCode} - ${actionLabel}`,
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head><meta charset="utf-8"></head>
+        <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#f8fafc; padding:24px;">
+          <div style="max-width:480px; margin:0 auto; background:#fff; border-radius:16px; border:1px solid #e2e8f0; overflow:hidden;">
+            <div style="background:linear-gradient(135deg,#4f46e5,#7c3aed); padding:22px 24px; color:#fff;">
+              <h2 style="margin:0; font-size:18px;">🔐 ${actionLabel}</h2>
+              <p style="margin:4px 0 0; font-size:12px; opacity:0.9;">XYZSoftware Admin Security</p>
+            </div>
+            <div style="padding:24px; color:#1e293b; font-size:14px; line-height:1.6;">
+              <p>Use the verification code below to authorize your admin password request:</p>
+              <div style="background:#f1f5f9; border:2px dashed #6366f1; border-radius:12px; padding:18px; text-align:center; margin:20px 0;">
+                <span style="font-size:30px; font-weight:800; letter-spacing:8px; color:#312e81; font-family:monospace;">${otpCode}</span>
+              </div>
+              <p style="font-size:12px; color:#64748b;">This OTP expires in <strong>10 minutes</strong>. If you did not request this, secure your admin account immediately.</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `,
+    };
+
+    try {
+      await this.transporter.sendMail(mailOptions);
+      return true;
+    } catch (error) {
+      console.error("❌ Failed to send Admin Security OTP email to", to, error);
+      return false;
+    }
+  }
+
+  /**
+   * Send Admin updated Email ID and Password confirmation mail after verified change/reset.
+   */
+  async sendAdminCredentialsEmail(params: {
+    to: string;
+    loginEmail: string;
+    newPassword: string;
+    actionType: "CHANGED" | "RESET";
+  }): Promise<boolean> {
+    if (!this.transporter) return false;
+
+    const escapeHtml = (val: string) =>
+      val
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
+    const title =
+      params.actionType === "CHANGED"
+        ? "Admin Password Changed Successfully"
+        : "Admin Password Reset Successfully";
+
+    const mailOptions = {
+      from: env.MAIL_FROM,
+      to: params.to,
+      subject: `${title} - Updated Admin Credentials`,
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head><meta charset="utf-8"></head>
+        <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#f8fafc; padding:24px;">
+          <div style="max-width:520px; margin:0 auto; background:#fff; border-radius:16px; border:1px solid #e2e8f0; overflow:hidden;">
+            <div style="background:linear-gradient(135deg,#059669,#10b981); padding:22px 24px; color:#fff;">
+              <h2 style="margin:0; font-size:18px;">✅ ${title}</h2>
+              <p style="margin:4px 0 0; font-size:12px; opacity:0.9;">XYZSoftware Admin Console</p>
+            </div>
+            <div style="padding:24px; color:#1e293b; font-size:14px; line-height:1.6;">
+              <p>Your admin account credentials have been updated after email OTP verification. Keep these details safe:</p>
+              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px; margin:16px 0;">
+                <div style="margin-bottom:10px;">
+                  <div style="font-size:11px; text-transform:uppercase; color:#64748b; font-weight:700;">Login Email ID</div>
+                  <div style="font-size:15px; font-weight:700; color:#0f172a; font-family:monospace;">${escapeHtml(params.loginEmail)}</div>
+                </div>
+                <div>
+                  <div style="font-size:11px; text-transform:uppercase; color:#64748b; font-weight:700;">New Password</div>
+                  <div style="font-size:15px; font-weight:700; color:#0f172a; font-family:monospace;">${escapeHtml(params.newPassword)}</div>
+                </div>
+              </div>
+              <p style="font-size:12px; color:#64748b;">For security, delete this email after saving your credentials in a password manager.</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `,
+    };
+
+    try {
+      await this.transporter.sendMail(mailOptions);
+      return true;
+    } catch (error) {
+      console.error("❌ Failed to send Admin Credentials email to", params.to, error);
+      return false;
+    }
+  }
 }
 
 export const emailService = new EmailService();

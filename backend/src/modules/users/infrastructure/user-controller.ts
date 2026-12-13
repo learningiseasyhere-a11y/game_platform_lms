@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { eq, desc, like, or, sql, and, inArray } from "drizzle-orm";
-import { db } from "../../../core/database/connection";
+import { db, pool } from "../../../core/database/connection";
 import {
   users,
   user_devices,
@@ -9,10 +9,45 @@ import {
   orders,
   plans,
   classes,
+  auth_audit_logs,
 } from "../../../core/database/schema/index";
 import { deviceLockService } from "../../devices/public/device-service";
-import { NotFoundError, ConflictError } from "../../../core/errors/app-error";
+import { NotFoundError, ConflictError, BadRequestError } from "../../../core/errors/app-error";
 import { hashPassword } from "../../../core/security/argon2";
+
+let softDeleteSchemaReady: Promise<void> | null = null;
+
+async function ensureSoftDeleteColumns(): Promise<void> {
+  if (!softDeleteSchemaReady) {
+    softDeleteSchemaReady = (async () => {
+      const [cols]: any = await pool.query(
+        `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users'
+         AND COLUMN_NAME IN ('is_deleted', 'deleted_at', 'deleted_by', 'deleted_email', 'deleted_mobile')`
+      );
+      const existing = new Set((cols as Array<{ COLUMN_NAME: string }>).map((c) => c.COLUMN_NAME));
+      const alters: string[] = [];
+      if (!existing.has("is_deleted")) alters.push("ADD COLUMN is_deleted BOOLEAN NOT NULL DEFAULT FALSE AFTER mfa_secret_enc");
+      if (!existing.has("deleted_at")) alters.push("ADD COLUMN deleted_at DATETIME(3) NULL AFTER is_deleted");
+      if (!existing.has("deleted_by")) alters.push("ADD COLUMN deleted_by BIGINT UNSIGNED NULL AFTER deleted_at");
+      if (!existing.has("deleted_email")) alters.push("ADD COLUMN deleted_email VARCHAR(255) NULL AFTER deleted_by");
+      if (!existing.has("deleted_mobile")) alters.push("ADD COLUMN deleted_mobile VARCHAR(20) NULL AFTER deleted_email");
+      if (alters.length > 0) {
+        await pool.query(`ALTER TABLE users ${alters.join(", ")}`);
+      }
+      const [idx]: any = await pool.query(
+        `SHOW INDEX FROM users WHERE Key_name = 'idx_users_is_deleted'`
+      );
+      if (!idx || idx.length === 0) {
+        await pool.query(`CREATE INDEX idx_users_is_deleted ON users (is_deleted)`).catch(() => {});
+      }
+    })().catch((err) => {
+      softDeleteSchemaReady = null;
+      throw err;
+    });
+  }
+  return softDeleteSchemaReady;
+}
 
 export class UserController {
   /**
@@ -20,6 +55,7 @@ export class UserController {
    */
   async listStudents(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
+      await ensureSoftDeleteColumns();
       const search = (req.query.search as string) || "";
       const status = req.query.status as string | undefined; // "active" | "inactive" | "all"
       const planTier = req.query.planTier as string | undefined; // "all" | "premium" | "free" | "expired"
@@ -31,7 +67,7 @@ export class UserController {
       const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
       const offset = (page - 1) * limit;
 
-      const baseConditions: any[] = [eq(users.role, "STUDENT")];
+      const baseConditions: any[] = [eq(users.role, "STUDENT"), eq(users.is_deleted, false)];
 
       if (search.trim()) {
         const s = search.trim();
@@ -580,6 +616,83 @@ export class UserController {
           subscriptionHistory: studentSubs,
           paymentOrders: studentOrders,
         },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
+   * Soft delete a student account without causing unique-key or historical data conflicts.
+   */
+  async softDeleteStudent(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      await ensureSoftDeleteColumns();
+      const studentId = Number(req.params.id);
+      if (!Number.isFinite(studentId) || studentId <= 0) {
+        throw new BadRequestError("Invalid student ID");
+      }
+
+      const [student] = await db
+        .select()
+        .from(users)
+        .where(
+          and(
+            eq(users.id, studentId),
+            eq(users.role, "STUDENT"),
+            eq(users.is_deleted, false)
+          )
+        )
+        .limit(1);
+
+      if (!student) {
+        throw new NotFoundError("Student account not found or already deleted");
+      }
+
+      const adminUserId = req.user!.id;
+      const adminIp = req.ip || req.socket.remoteAddress || "127.0.0.1";
+      const archivedEmail = `deleted_${student.id}_${Date.now()}@deleted.local`;
+      const archivedMobile = `del_${student.id}`.slice(0, 20);
+
+      await db.transaction(async (tx) => {
+        await tx
+          .update(users)
+          .set({
+            is_active: false,
+            is_deleted: true,
+            deleted_at: new Date(),
+            deleted_by: adminUserId,
+            deleted_email: student.email,
+            deleted_mobile: student.mobile_number,
+            email: archivedEmail,
+            mobile_number: archivedMobile,
+            referral_code: null,
+          })
+          .where(eq(users.id, student.id));
+
+        await tx
+          .update(sessions)
+          .set({ revoked_at: new Date() })
+          .where(and(eq(sessions.user_id, student.id), sql`revoked_at IS NULL`));
+
+        await tx.delete(user_devices).where(eq(user_devices.user_id, student.id));
+
+        await tx.insert(auth_audit_logs).values({
+          actor_user_id: adminUserId,
+          target_user_id: student.id,
+          event_type: "ADMIN_SOFT_DELETE_STUDENT",
+          ip_address: adminIp,
+          metadata_json: JSON.stringify({
+            originalEmail: student.email,
+            originalMobile: student.mobile_number,
+            fullName: student.full_name,
+          }),
+        });
+      });
+
+      res.status(200).json({
+        success: true,
+        message: `Student "${student.full_name}" soft-deleted. Historical records preserved and email/phone freed.`,
       });
     } catch (err) {
       next(err);

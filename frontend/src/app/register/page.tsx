@@ -25,6 +25,9 @@ import {
   Gift,
   Sparkles,
   Globe,
+  Laptop,
+  MonitorCheck,
+  AlertTriangle,
 } from "lucide-react";
 
 export default function RegisterPage() {
@@ -54,6 +57,8 @@ export default function RegisterPage() {
 
   // OTP Verification Modal state
   const [showOtpModal, setShowOtpModal] = useState(false);
+  const [showDeviceNoticeModal, setShowDeviceNoticeModal] = useState(true);
+  const [isSmallScreen, setIsSmallScreen] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [otpCountdown, setOtpCountdown] = useState(0);
   const [otpError, setOtpError] = useState<string | null>(null);
@@ -70,6 +75,7 @@ export default function RegisterPage() {
   } | null>(null);
 
   useEffect(() => {
+    setIsSmallScreen(window.innerWidth < 1024);
     const params = new URLSearchParams(window.location.search);
     const refParam = params.get("ref");
     if (refParam && refParam.trim()) {
@@ -324,6 +330,82 @@ export default function RegisterPage() {
   return (
     <div className="relative min-h-screen flex flex-col justify-center py-8 px-4 sm:px-6 lg:px-8 font-body">
       <EduDoodleBackground />
+
+      {/* Attractive Desktop/Laptop & Device-Lock Recommendation Dialog */}
+      {showDeviceNoticeModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
+          <div className="relative w-full max-w-lg rounded-3xl bg-white border border-purple-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 px-6 py-5 text-white">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                    <Laptop className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <span className="inline-block text-[10px] font-extrabold uppercase tracking-widest bg-white/20 px-2.5 py-0.5 rounded-full mb-1">
+                      Important Before Registration
+                    </span>
+                    <h2 className="text-lg sm:text-xl font-extrabold leading-tight">
+                      Use Laptop or Desktop for Best Experience
+                    </h2>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-4 text-slate-700">
+              {isSmallScreen && (
+                <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-start gap-2.5 text-xs font-semibold text-amber-900">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <span>
+                    You appear to be on a mobile or tablet screen. We strongly recommend switching to your{" "}
+                    <strong>Laptop or Desktop</strong> before registering!
+                  </span>
+                </div>
+              )}
+
+              <div className="rounded-2xl bg-indigo-50/70 border border-indigo-100 p-4 flex items-start gap-3">
+                <MonitorCheck className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
+                <div className="text-xs sm:text-sm leading-relaxed">
+                  <div className="font-bold text-slate-900">Better Learning &amp; Gameplay</div>
+                  <p className="text-slate-600 mt-0.5">
+                    Interactive games, lessons, and activities are designed for{" "}
+                    <strong>Laptop / Desktop</strong> screens for smooth controls and full clarity.
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-rose-50/70 border border-rose-200 p-4 flex items-start gap-3">
+                <ShieldCheck className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                <div className="text-xs sm:text-sm leading-relaxed">
+                  <div className="font-bold text-slate-900">Single-Device Lock Restriction</div>
+                  <p className="text-slate-600 mt-0.5">
+                    Once your account is registered, it gets <strong>locked to that device</strong>.
+                    After device lock, switching to another device may be restricted and require admin approval.
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-1 flex flex-col sm:flex-row items-center justify-end gap-2.5">
+                <Link
+                  href="/"
+                  className="w-full sm:w-auto text-center px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors"
+                >
+                  Back to Home
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setShowDeviceNoticeModal(false)}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-xs sm:text-sm font-bold shadow-md transition-all cursor-pointer"
+                >
+                  <span>I Understand, Continue</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="relative z-10 max-w-6xl w-full mx-auto">
         {/* Top bar */}

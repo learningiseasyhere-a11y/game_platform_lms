@@ -18,6 +18,7 @@ import {
   RotateCcw,
   Search,
   Sparkles,
+  Trash2,
   Users,
   X,
   XCircle,
@@ -68,6 +69,7 @@ export function AdminStudentsTab({ studentsHook, classesList }: AdminStudentsTab
     setResetReason,
     actionDropdownId,
     setActionDropdownId,
+    setDeleteModalStudent,
     handleRefresh,
     handleStatusChange,
     handlePlanTierChange,
@@ -578,6 +580,20 @@ export function AdminStudentsTab({ studentsHook, classesList }: AdminStudentsTab
                                     <span>Activate Account</span>
                                   </>
                                 )}
+                              </button>
+
+                              <div className="my-1 border-t border-slate-100" />
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActionDropdownId(null);
+                                  setDeleteModalStudent(student);
+                                }}
+                                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4 text-rose-500" />
+                                <span>Delete Student Account</span>
                               </button>
                             </div>
                           )}

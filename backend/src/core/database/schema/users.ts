@@ -34,6 +34,11 @@ export const users = mysqlTable(
     reward_wallet_balance: int("reward_wallet_balance").notNull().default(0),
     email_verified_at: datetime("email_verified_at", { fsp: 3 }),
     mfa_secret_enc: varchar("mfa_secret_enc", { length: 255 }),
+    is_deleted: boolean("is_deleted").notNull().default(false),
+    deleted_at: datetime("deleted_at", { fsp: 3 }),
+    deleted_by: bigint("deleted_by", { mode: "number", unsigned: true }),
+    deleted_email: varchar("deleted_email", { length: 255 }),
+    deleted_mobile: varchar("deleted_mobile", { length: 20 }),
     created_at: datetime("created_at", { fsp: 3 })
       .notNull()
       .default(sql`CURRENT_TIMESTAMP(3)`),
@@ -46,6 +51,7 @@ export const users = mysqlTable(
     uniqueIndex("uq_users_referral_code").on(table.referral_code),
     index("idx_users_mobile").on(table.mobile_number),
     index("idx_users_role_active").on(table.role, table.is_active),
+    index("idx_users_is_deleted").on(table.is_deleted),
   ]
 );
 

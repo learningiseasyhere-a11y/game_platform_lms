@@ -1,6 +1,15 @@
 import { Request, Response, NextFunction } from "express";
 import { authUseCases } from "../application/auth-use-cases";
-import { registerSchema, loginSchema, adminSetPasswordSchema, sendOtpSchema, updateProfileSchema } from "../domain/user";
+import {
+  registerSchema,
+  loginSchema,
+  adminSetPasswordSchema,
+  sendOtpSchema,
+  updateProfileSchema,
+  adminChangePasswordSendOtpSchema,
+  adminChangePasswordConfirmSchema,
+  adminForgotPasswordResetSchema,
+} from "../domain/user";
 import { env } from "../../../core/config/env";
 
 export class AuthController {
@@ -166,6 +175,79 @@ export class AuthController {
       res.status(200).json({
         success: true,
         message: "Student password updated successfully. All previous sessions terminated.",
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async adminChangePasswordSendOtp(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const validated = adminChangePasswordSendOtpSchema.parse(req.body);
+      const result = await authUseCases.adminChangePasswordSendOtp(req.user!.id, validated);
+      res.status(200).json({
+        success: true,
+        message: `Verification OTP sent to ${result.sentTo}`,
+        data: result,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async adminChangePasswordConfirm(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const validated = adminChangePasswordConfirmSchema.parse(req.body);
+      const adminIp = req.ip || req.socket.remoteAddress || "127.0.0.1";
+      const currentSessionToken = req.cookies?.[env.SESSION_COOKIE_NAME];
+      const result = await authUseCases.adminChangePasswordConfirm(
+        req.user!.id,
+        validated,
+        adminIp,
+        currentSessionToken
+      );
+      res.status(200).json({
+        success: true,
+        message: result.emailSent
+          ? `Password updated and new credentials sent to ${result.email}`
+          : "Password updated successfully.",
+        data: result,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async adminForgotPasswordSendOtp(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const result = await authUseCases.adminForgotPasswordSendOtp(req.user!.id);
+      res.status(200).json({
+        success: true,
+        message: `Verification OTP sent to ${result.sentTo}`,
+        data: result,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async adminForgotPasswordReset(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const validated = adminForgotPasswordResetSchema.parse(req.body);
+      const adminIp = req.ip || req.socket.remoteAddress || "127.0.0.1";
+      const currentSessionToken = req.cookies?.[env.SESSION_COOKIE_NAME];
+      const result = await authUseCases.adminForgotPasswordReset(
+        req.user!.id,
+        validated,
+        adminIp,
+        currentSessionToken
+      );
+      res.status(200).json({
+        success: true,
+        message: result.emailSent
+          ? `Password reset successfully and credentials sent to ${result.email}`
+          : "Password reset successfully.",
+        data: result,
       });
     } catch (err) {
       next(err);

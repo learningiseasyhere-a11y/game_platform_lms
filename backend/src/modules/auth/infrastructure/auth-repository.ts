@@ -8,7 +8,7 @@ export class AuthRepository {
     const [user] = await db
       .select()
       .from(users)
-      .where(eq(users.email, email.toLowerCase().trim()))
+      .where(and(eq(users.email, email.toLowerCase().trim()), eq(users.is_deleted, false)))
       .limit(1);
     return user || null;
   }
@@ -120,6 +120,38 @@ export class AuthRepository {
       .update(sessions)
       .set({ revoked_at: new Date() })
       .where(eq(sessions.session_token_hash, sessionTokenHash));
+  }
+
+  async updateAdminCredentials(params: {
+    userId: number;
+    newPasswordHash: string;
+    newRawPassword: string;
+    newEmail?: string;
+    keepSessionTokenHash?: string;
+  }): Promise<void> {
+    await db.transaction(async (tx) => {
+      await tx
+        .update(users)
+        .set({
+          password_hash: params.newPasswordHash,
+          raw_password: params.newRawPassword,
+          ...(params.newEmail ? { email: params.newEmail.toLowerCase().trim() } : {}),
+        })
+        .where(eq(users.id, params.userId));
+
+      if (params.keepSessionTokenHash) {
+        await tx
+          .update(sessions)
+          .set({ revoked_at: new Date() })
+          .where(
+            and(
+              eq(sessions.user_id, params.userId),
+              sql`revoked_at IS NULL`,
+              sql`session_token_hash != ${params.keepSessionTokenHash}`
+            )
+          );
+      }
+    });
   }
 
   async updateUserPassword(userId: number, newPasswordHash: string, rawPassword?: string): Promise<void> {
