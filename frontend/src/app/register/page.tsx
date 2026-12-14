@@ -26,8 +26,7 @@ import {
   Sparkles,
   Globe,
   Laptop,
-  MonitorCheck,
-  AlertTriangle,
+  Info,
 } from "lucide-react";
 
 export default function RegisterPage() {
@@ -58,7 +57,6 @@ export default function RegisterPage() {
   // OTP Verification Modal state
   const [showOtpModal, setShowOtpModal] = useState(false);
   const [showDeviceNoticeModal, setShowDeviceNoticeModal] = useState(true);
-  const [isSmallScreen, setIsSmallScreen] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [otpCountdown, setOtpCountdown] = useState(0);
   const [otpError, setOtpError] = useState<string | null>(null);
@@ -75,7 +73,6 @@ export default function RegisterPage() {
   } | null>(null);
 
   useEffect(() => {
-    setIsSmallScreen(window.innerWidth < 1024);
     const params = new URLSearchParams(window.location.search);
     const refParam = params.get("ref");
     if (refParam && refParam.trim()) {
@@ -333,74 +330,115 @@ export default function RegisterPage() {
 
       {/* Attractive Desktop/Laptop & Device-Lock Recommendation Dialog */}
       {showDeviceNoticeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
-          <div className="relative w-full max-w-lg rounded-3xl bg-white border border-purple-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 px-6 py-5 text-white">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
-                    <Laptop className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <span className="inline-block text-[10px] font-extrabold uppercase tracking-widest bg-white/20 px-2.5 py-0.5 rounded-full mb-1">
-                      Important Before Registration
-                    </span>
-                    <h2 className="text-lg sm:text-xl font-extrabold leading-tight">
-                      Use Laptop or Desktop for Best Experience
-                    </h2>
-                  </div>
-                </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+          <div className="relative w-full max-w-2xl rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-4">
+            {/* Soft Flat Lavender Header Banner */}
+            <div className="rounded-2xl bg-[#F3E8FF] px-6 py-6 text-center">
+              <div className="flex justify-center mb-3">
+                <svg
+                  viewBox="0 0 180 105"
+                  className="w-36 h-22"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
+                >
+                  <circle cx="90" cy="48" r="40" fill="#E9D5FF" />
+                  <path
+                    d="M25 22L28.5 29.5L36.5 30.5L30.5 36L32 44L25 40L18 44L19.5 36L13.5 30.5L21.5 29.5L25 22Z"
+                    fill="#FBBF24"
+                  />
+                  <path
+                    d="M153 56L155.8 61.8L162 62.6L157.4 67L158.6 73.2L153 70.2L147.4 73.2L148.6 67L144 62.6L150.2 61.8L153 56Z"
+                    fill="#FBBF24"
+                  />
+                  <circle cx="146" cy="24" r="4" fill="#86EFAC" />
+                  <circle cx="31" cy="70" r="3.5" fill="#F9A8D4" />
+                  <rect x="44" y="16" width="92" height="62" rx="8" fill="#7C3AED" />
+                  <rect x="50" y="22" width="80" height="50" rx="5" fill="#E0F2FE" />
+                  <circle cx="77" cy="43" r="4.2" fill="#1E293B" />
+                  <circle cx="103" cy="43" r="4.2" fill="#1E293B" />
+                  <ellipse cx="70" cy="50" rx="5" ry="2.8" fill="#F472B6" opacity="0.65" />
+                  <ellipse cx="110" cy="50" rx="5" ry="2.8" fill="#F472B6" opacity="0.65" />
+                  <path
+                    d="M82 52C84.5 57.5 95.5 57.5 98 52"
+                    stroke="#1E293B"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M34 78H146L154 90C155.2 91.8 153.9 94 151.7 94H28.3C26.1 94 24.8 91.8 26 90L34 78Z"
+                    fill="#8B5CF6"
+                  />
+                  <rect x="77" y="83" width="26" height="4" rx="2" fill="#DDD6FE" />
+                </svg>
+              </div>
+              <h2 className="text-2xl font-extrabold text-[#6D28D9] tracking-tight">
+                Let&apos;s Learn &amp; Play!
+              </h2>
+              <p className="text-sm text-[#7C3AED] font-medium mt-1">
+                Remember these two simple rules.
+              </p>
+            </div>
+
+            {/* Rule 1: Use a Laptop or Computer */}
+            <div className="rounded-2xl bg-[#EFF6FF] border border-[#DBEAFE] p-4 flex items-center gap-4">
+              <div className="w-11 h-11 rounded-xl bg-[#DBEAFE] text-[#2563EB] flex items-center justify-center shrink-0">
+                <Laptop className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm sm:text-base font-bold text-[#1E40AF]">
+                  Use a Laptop or Computer
+                </h3>
+                <p className="text-xs sm:text-sm text-[#1E3A8A]/85 mt-0.5">
+                  A big screen makes learning and playing more fun!
+                </p>
               </div>
             </div>
 
-            <div className="p-6 space-y-4 text-slate-700">
-              {isSmallScreen && (
-                <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-start gap-2.5 text-xs font-semibold text-amber-900">
-                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                  <span>
-                    You appear to be on a mobile or tablet screen. We strongly recommend switching to your{" "}
-                    <strong>Laptop or Desktop</strong> before registering!
-                  </span>
+            {/* Rule 2: One Account, One Device */}
+            <div className="rounded-2xl bg-[#FEF7E6] border border-[#FDE68A] p-4">
+              <div className="flex items-center gap-4">
+                <div className="w-11 h-11 rounded-xl bg-[#FDE68A] text-[#B45309] flex items-center justify-center shrink-0">
+                  <Lock className="w-5 h-5" />
                 </div>
-              )}
-
-              <div className="rounded-2xl bg-indigo-50/70 border border-indigo-100 p-4 flex items-start gap-3">
-                <MonitorCheck className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
-                <div className="text-xs sm:text-sm leading-relaxed">
-                  <div className="font-bold text-slate-900">Better Learning &amp; Gameplay</div>
-                  <p className="text-slate-600 mt-0.5">
-                    Interactive games, lessons, and activities are designed for{" "}
-                    <strong>Laptop / Desktop</strong> screens for smooth controls and full clarity.
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-[#92400E]">
+                    One Account, One Device
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#78350F]/85 mt-0.5">
+                    Use the same device every time you log in.
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-rose-50/70 border border-rose-200 p-4 flex items-start gap-3">
-                <ShieldCheck className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-                <div className="text-xs sm:text-sm leading-relaxed">
-                  <div className="font-bold text-slate-900">Single-Device Lock Restriction</div>
-                  <p className="text-slate-600 mt-0.5">
-                    Once your account is registered, it gets <strong>locked to that device</strong>.
-                    After device lock, switching to another device may be restricted and require admin approval.
-                  </p>
-                </div>
-              </div>
+              <div className="border-t border-[#FCD34D]/60 my-3" />
 
-              <div className="pt-1 flex flex-col sm:flex-row items-center justify-end gap-2.5">
+              <div className="flex items-center gap-2 text-xs sm:text-[13px] text-[#78350F]/90">
+                <Info className="w-4 h-4 text-[#B45309] shrink-0" />
+                <span>
+                  Need to change your device? Ask a parent or teacher to get permission from the school admin.
+                </span>
+              </div>
+            </div>
+
+            {/* Primary CTA + Back to Home */}
+            <div className="pt-1 space-y-3">
+              <button
+                type="button"
+                onClick={() => setShowDeviceNoticeModal(false)}
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-sm sm:text-base font-bold shadow-sm transition-colors cursor-pointer"
+              >
+                <span>I Understand, Let&apos;s Go!</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+
+              <div className="text-center">
                 <Link
                   href="/"
-                  className="w-full sm:w-auto text-center px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors"
+                  className="inline-block text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors"
                 >
                   Back to Home
                 </Link>
-                <button
-                  type="button"
-                  onClick={() => setShowDeviceNoticeModal(false)}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-xs sm:text-sm font-bold shadow-md transition-all cursor-pointer"
-                >
-                  <span>I Understand, Continue</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
               </div>
             </div>
           </div>
