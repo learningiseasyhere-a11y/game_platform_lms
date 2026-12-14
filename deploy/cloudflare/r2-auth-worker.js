@@ -95,7 +95,7 @@ function parseCookie(cookieHeader, name) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") {
       return new Response(null, {
         status: 204,
@@ -148,8 +148,34 @@ export default {
       }
     }
 
-    // Fetch from private R2 bucket (supports Range requests for MP4 streaming)
     const rangeHeader = request.headers.get("Range");
+    const cache = typeof caches !== "undefined" ? caches.default : null;
+    const internalCacheReq =
+      cache && request.method === "GET" && !rangeHeader
+        ? new Request(`https://r2-edge-cache.internal/${encodeURIComponent(key)}`)
+        : null;
+
+    // Try Cloudflare Edge Cache first (only after PRIVATE auth check above has passed)
+    if (internalCacheReq) {
+      const cached = await cache.match(internalCacheReq);
+      if (cached) {
+        const hitHeaders = new Headers(cached.headers);
+        hitHeaders.set(
+          "Cache-Control",
+          visibility === "PRIVATE" ? "private, max-age=3600" : "public, max-age=2592000"
+        );
+        hitHeaders.set("X-Edge-Cache", "HIT");
+        if (matchedToken) {
+          hitHeaders.append(
+            "Set-Cookie",
+            `lms_storage_token=${encodeURIComponent(matchedToken)}; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=86400`
+          );
+        }
+        return new Response(cached.body, { status: 200, headers: hitHeaders });
+      }
+    }
+
+    // Fetch from private R2 bucket (supports Range requests for MP4 streaming)
     let object = await env.R2_BUCKET.get(key, rangeHeader ? { range: request.headers } : undefined);
 
     if (!object && !url.pathname.endsWith("/") && !key.includes(".")) {
@@ -168,15 +194,9 @@ export default {
     headers.set("Cross-Origin-Resource-Policy", "cross-origin");
     headers.set(
       "Cache-Control",
-      visibility === "PRIVATE" ? "no-store, no-cache, must-revalidate" : "public, max-age=2592000"
+      visibility === "PRIVATE" ? "private, max-age=3600" : "public, max-age=2592000"
     );
-
-    if (matchedToken) {
-      headers.append(
-        "Set-Cookie",
-        `lms_storage_token=${encodeURIComponent(matchedToken)}; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=86400`
-      );
-    }
+    headers.set("X-Edge-Cache", "MISS");
 
     const status = rangeHeader && object.range ? 206 : 200;
     if (status === 206 && object.range) {
@@ -188,9 +208,23 @@ export default {
       headers.set("Content-Length", String(object.size));
     }
 
-    return new Response(request.method === "HEAD" ? null : object.body, {
-      status,
-      headers,
-    });
+    const body = request.method === "HEAD" ? null : object.body;
+    const response = new Response(body, { status, headers });
+
+    // Store full 200 response in Cloudflare Edge Cache (without Set-Cookie)
+    if (internalCacheReq && status === 200 && ctx && typeof ctx.waitUntil === "function") {
+      const cacheHeaders = new Headers(headers);
+      cacheHeaders.set("Cache-Control", "public, max-age=3600");
+      ctx.waitUntil(cache.put(internalCacheReq, new Response(response.clone().body, { status: 200, headers: cacheHeaders })));
+    }
+
+    if (matchedToken) {
+      response.headers.append(
+        "Set-Cookie",
+        `lms_storage_token=${encodeURIComponent(matchedToken)}; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=86400`
+      );
+    }
+
+    return response;
   },
 };
