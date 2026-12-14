@@ -47,6 +47,15 @@ export default function Home() {
     let active = true;
     let lastAttemptAt = 0;
 
+    const stopHeroAudio = () => {
+      const video = heroVideoRef.current;
+      if (video) {
+        video.muted = true;
+        video.pause();
+      }
+      if (active) setIsMuted(true);
+    };
+
     const cleanup = () => {
       window.removeEventListener("scroll", tryAutoUnmute);
       window.removeEventListener("wheel", tryAutoUnmute);
@@ -58,11 +67,36 @@ export default function Home() {
       window.removeEventListener("keydown", tryAutoUnmute);
     };
 
-    const tryAutoUnmute = () => {
-      if (!active || userToggledMuteRef.current) {
+    const handleVisibilityOrHide = () => {
+      if (document.hidden) {
+        stopHeroAudio();
+      }
+    };
+
+    const handlePageHide = () => {
+      stopHeroAudio();
+    };
+
+    const handleLinkClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && typeof target.closest === "function" && target.closest("a[href]")) {
+        stopHeroAudio();
+      }
+    };
+
+    const tryAutoUnmute = (event?: Event) => {
+      if (!active || document.hidden || userToggledMuteRef.current) {
         cleanup();
         return;
       }
+
+      // Do not start audio if the user is clicking a navigation link
+      const target = event?.target as HTMLElement | null;
+      if (target && typeof target.closest === "function" && target.closest("a[href]")) {
+        stopHeroAudio();
+        return;
+      }
+
       const now = Date.now();
       if (now - lastAttemptAt < 250) return;
       lastAttemptAt = now;
@@ -76,7 +110,11 @@ export default function Home() {
         if (playPromise && typeof playPromise.then === "function") {
           playPromise
             .then(() => {
-              if (!active) return;
+              if (!active || document.hidden) {
+                video.muted = true;
+                video.pause();
+                return;
+              }
               if (video.paused) {
                 video.muted = true;
                 video.play().catch(() => {});
@@ -107,10 +145,21 @@ export default function Home() {
     window.addEventListener("pointerdown", tryAutoUnmute, { passive: true });
     window.addEventListener("pointerup", tryAutoUnmute, { passive: true });
     window.addEventListener("keydown", tryAutoUnmute, { passive: true });
+    document.addEventListener("visibilitychange", handleVisibilityOrHide);
+    document.addEventListener("click", handleLinkClick, true);
+    window.addEventListener("pagehide", handlePageHide);
 
     return () => {
       active = false;
       cleanup();
+      document.removeEventListener("visibilitychange", handleVisibilityOrHide);
+      document.removeEventListener("click", handleLinkClick, true);
+      window.removeEventListener("pagehide", handlePageHide);
+      const video = heroVideoRef.current;
+      if (video) {
+        video.muted = true;
+        video.pause();
+      }
     };
   }, []);
 
